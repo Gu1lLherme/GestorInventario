@@ -6,14 +6,13 @@ de espólios.
 
 ## Deploy na Vercel
 
-O arquivo `vercel.json` na raiz instala o Flutter 3.47.4, compila o projeto em
-`frontend/build/web` e configura o fallback de rotas da aplicação web.
+O arquivo `vercel.json` e os scripts em `scripts/` instalam o Flutter 3.47.4,
+compilam o projeto e configuram o fallback de rotas da aplicação web.
 
 Ao importar o repositório na Vercel, use:
 
 - Framework Preset: `Other`;
-- Root Directory: raiz do repositório (`.`) ou `frontend`; a configuração
-  detecta automaticamente as duas estruturas;
+- Root Directory: raiz do repositório (`.`);
 - Build Command e Output Directory: não sobrescrever; são definidos pelo
   `vercel.json`.
 
