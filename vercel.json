@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "if [ ! -x .flutter-sdk/bin/flutter ]; then git clone --depth 1 --branch 3.47.4 https://github.com/flutter/flutter.git .flutter-sdk; fi && cd frontend && ../.flutter-sdk/bin/flutter config --no-analytics && ../.flutter-sdk/bin/flutter pub get",
-  "buildCommand": "cd frontend && ../.flutter-sdk/bin/flutter build web --release",
-  "outputDirectory": "frontend/build/web",
+  "installCommand": "PROJECT_ROOT=\"$PWD\"; APP_DIR=\".\"; if [ -f frontend/pubspec.yaml ]; then APP_DIR=\"frontend\"; fi; if [ ! -x \"$PROJECT_ROOT/.flutter-sdk/bin/flutter\" ]; then git clone --depth 1 --branch 3.47.4 https://github.com/flutter/flutter.git \"$PROJECT_ROOT/.flutter-sdk\"; fi; \"$PROJECT_ROOT/.flutter-sdk/bin/flutter\" config --no-analytics && cd \"$APP_DIR\" && \"$PROJECT_ROOT/.flutter-sdk/bin/flutter\" pub get",
+  "buildCommand": "PROJECT_ROOT=\"$PWD\"; APP_DIR=\".\"; if [ -f frontend/pubspec.yaml ]; then APP_DIR=\"frontend\"; fi; cd \"$APP_DIR\" && \"$PROJECT_ROOT/.flutter-sdk/bin/flutter\" build web --release && if [ \"$APP_DIR\" = \"frontend\" ]; then mkdir -p \"$PROJECT_ROOT/build/web\" && cp -R \"$PROJECT_ROOT/frontend/build/web/.\" \"$PROJECT_ROOT/build/web/\"; fi",
+  "outputDirectory": "build/web",
   "rewrites": [
     {
       "source": "/(.*)",

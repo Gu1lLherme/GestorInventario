@@ -12,7 +12,8 @@ O arquivo `vercel.json` na raiz instala o Flutter 3.47.4, compila o projeto em
 Ao importar o repositório na Vercel, use:
 
 - Framework Preset: `Other`;
-- Root Directory: raiz do repositório (`.`);
+- Root Directory: raiz do repositório (`.`) ou `frontend`; a configuração
+  detecta automaticamente as duas estruturas;
 - Build Command e Output Directory: não sobrescrever; são definidos pelo
   `vercel.json`.
 
