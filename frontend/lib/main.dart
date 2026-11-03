@@ -5,6 +5,7 @@ import 'package:frontend/core/config/app_config.dart';
 import 'package:frontend/core/router/app_router.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -17,16 +18,41 @@ Future<void> main() async {
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseKey,
+    authOptions: const FlutterAuthClientOptions(
+      autoRefreshToken: true,
+      persistSession: true,
+    ),
   );
   final repository = InventarioRepository(Supabase.instance.client);
   runApp(GestorInventarioApp(repository: repository));
 }
 
-class GestorInventarioApp extends StatelessWidget {
-  GestorInventarioApp({super.key, required InventarioRepository repository})
-    : _router = createRouter(repository);
+class GestorInventarioApp extends StatefulWidget {
+  const GestorInventarioApp({super.key, required this.repository});
 
-  final RouterConfig<Object> _router;
+  final InventarioRepository repository;
+
+  @override
+  State<GestorInventarioApp> createState() => _GestorInventarioAppState();
+}
+
+class _GestorInventarioAppState extends State<GestorInventarioApp> {
+  late final AuthRouterRefresh _authRefresh;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _authRefresh = AuthRouterRefresh(widget.repository.authChanges);
+    _router = createRouter(widget.repository, refreshListenable: _authRefresh);
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _authRefresh.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(

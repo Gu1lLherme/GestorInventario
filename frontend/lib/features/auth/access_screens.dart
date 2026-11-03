@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:frontend/core/auth/auth_error_message.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PortalScreen extends StatefulWidget {
   const PortalScreen({super.key});
@@ -196,20 +199,43 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _busy = true);
     try {
+      final AuthResponse response;
       if (_signUp) {
-        await widget.repository.signUp(
+        response = await widget.repository.signUp(
           _email.text.trim(),
           _password.text,
           _name.text.trim(),
         );
       } else {
-        await widget.repository.signIn(_email.text.trim(), _password.text);
+        response = await widget.repository.signIn(
+          _email.text.trim(),
+          _password.text,
+        );
       }
+      if (response.session == null) {
+        if (mounted) {
+          setState(() => _signUp = false);
+          showMessage(
+            context,
+            'Verifique seu e-mail para continuar. Se a conta já existir, use a opção de login.',
+          );
+        }
+        return;
+      }
+      TextInput.finishAutofillContext();
       if (mounted) context.go('/meus-inventarios');
-    } catch (error) {
-      if (mounted) showMessage(context, 'Falha no acesso: $error');
+    } on AuthException catch (error) {
+      if (mounted) showMessage(context, authErrorMessage(error));
+    } catch (_) {
+      if (mounted) {
+        showMessage(
+          context,
+          'Não foi possível acessar sua conta. Verifique sua conexão.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -267,65 +293,79 @@ class _AuthScreenState extends State<AuthScreen> {
     ),
   );
 
-  Widget _authForm() => Form(
-    key: _formKey,
-    child: ScreenBody(
-      maxWidth: 560,
-      children: [
-        const Center(child: BrandLogo(size: 88)),
-        Text(
-          'Acesse ou crie sua conta',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const Text(
-          'Organize e acompanhe o patrimônio da família com transparência.',
-        ),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('Criar conta')),
-            ButtonSegment(value: false, label: Text('Já tenho login')),
-          ],
-          selected: {_signUp},
-          onSelectionChanged: (value) => setState(() => _signUp = value.first),
-        ),
-        if (_signUp)
-          TextFormField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Nome completo'),
-            validator: (value) => value == null || value.trim().length < 3
-                ? 'Informe seu nome.'
-                : null,
+  Widget _authForm() => AutofillGroup(
+    child: Form(
+      key: _formKey,
+      child: ScreenBody(
+        maxWidth: 560,
+        children: [
+          const Center(child: BrandLogo(size: 88)),
+          Text(
+            'Acesse ou crie sua conta',
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
-        TextFormField(
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(labelText: 'Seu melhor e-mail'),
-          validator: (value) =>
-              value != null && value.contains('@') ? null : 'E-mail inválido.',
-        ),
-        TextFormField(
-          controller: _password,
-          obscureText: _obscure,
-          decoration: InputDecoration(
-            labelText: 'Senha segura',
-            suffixIcon: IconButton(
-              onPressed: () => setState(() => _obscure = !_obscure),
-              icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
+          const Text(
+            'Organize e acompanhe o patrimônio da família com transparência.',
+          ),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: true, label: Text('Criar conta')),
+              ButtonSegment(value: false, label: Text('Já tenho login')),
+            ],
+            selected: {_signUp},
+            onSelectionChanged: (value) =>
+                setState(() => _signUp = value.first),
+          ),
+          if (_signUp)
+            TextFormField(
+              controller: _name,
+              autofillHints: const [AutofillHints.name],
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(labelText: 'Nome completo'),
+              validator: (value) => value == null || value.trim().length < 3
+                  ? 'Informe seu nome.'
+                  : null,
             ),
+          TextFormField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.username, AutofillHints.email],
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            decoration: const InputDecoration(labelText: 'Seu melhor e-mail'),
+            validator: (value) => value != null && value.contains('@')
+                ? null
+                : 'E-mail inválido.',
           ),
-          validator: (value) =>
-              (value?.length ?? 0) < 6 ? 'Use ao menos 6 caracteres.' : null,
-        ),
-        ElevatedButton(
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Continuar para o inventário'),
-        ),
-      ],
+          TextFormField(
+            controller: _password,
+            obscureText: _obscure,
+            autofillHints: [
+              _signUp ? AutofillHints.newPassword : AutofillHints.password,
+            ],
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _busy ? null : _submit(),
+            decoration: InputDecoration(
+              labelText: 'Senha segura',
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscure = !_obscure),
+                icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
+              ),
+            ),
+            validator: (value) =>
+                (value?.length ?? 0) < 6 ? 'Use ao menos 6 caracteres.' : null,
+          ),
+          ElevatedButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Continuar para o inventário'),
+          ),
+        ],
+      ),
     ),
   );
 }

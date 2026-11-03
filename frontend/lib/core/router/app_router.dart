@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/features/auth/access_screens.dart';
@@ -6,17 +8,41 @@ import 'package:frontend/features/inventory/inventory_screens.dart';
 import 'package:frontend/features/onboarding/onboarding_screen.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-GoRouter createRouter(InventarioRepository repository) => GoRouter(
-  initialLocation: '/login',
+class AuthRouterRefresh extends ChangeNotifier {
+  AuthRouterRefresh(Stream<AuthState> authChanges) {
+    _subscription = authChanges.listen(
+      (_) => notifyListeners(),
+      onError: (_, _) => notifyListeners(),
+    );
+  }
+
+  late final StreamSubscription<AuthState> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
+
+GoRouter createRouter(
+  InventarioRepository repository, {
+  Listenable? refreshListenable,
+}) => GoRouter(
+  initialLocation: '/',
+  refreshListenable: refreshListenable,
   redirect: (context, state) {
+    final location = state.matchedLocation;
     final publicRoute =
-        state.matchedLocation == '/login' ||
-        state.matchedLocation == '/auth' ||
-        state.matchedLocation == '/auditoria';
+        location == '/login' || location == '/auth' || location == '/auditoria';
     final signedIn = repository.currentUser != null;
+    if (location == '/') {
+      return signedIn ? '/meus-inventarios' : '/login';
+    }
     if (!signedIn && !publicRoute) return '/auth';
-    if (signedIn && state.matchedLocation == '/auth') {
+    if (signedIn && location == '/auth') {
       return '/meus-inventarios';
     }
     return null;

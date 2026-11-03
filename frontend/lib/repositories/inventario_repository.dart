@@ -7,14 +7,18 @@ class InventarioRepository {
   final SupabaseClient _client;
 
   User? get currentUser => _client.auth.currentUser;
+  Session? get currentSession => _client.auth.currentSession;
   Stream<AuthState> get authChanges => _client.auth.onAuthStateChange;
 
-  Future<void> signIn(String email, String password) =>
+  Future<AuthResponse> signIn(String email, String password) =>
       _client.auth.signInWithPassword(email: email, password: password);
 
-  Future<void> signUp(String email, String password, String nome) => _client
-      .auth
-      .signUp(email: email, password: password, data: {'nome': nome});
+  Future<AuthResponse> signUp(String email, String password, String nome) =>
+      _client.auth.signUp(
+        email: email,
+        password: password,
+        data: {'nome': nome},
+      );
 
   Future<void> signOut() => _client.auth.signOut();
 
