@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "if [ ! -x .flutter-sdk/bin/flutter ]; then git clone --depth 1 --branch 3.47.4 https://github.com/flutter/flutter.git .flutter-sdk; fi && cd frontend && ../.flutter-sdk/bin/flutter config --no-analytics && ../.flutter-sdk/bin/flutter pub get",
+  "buildCommand": "cd frontend && ../.flutter-sdk/bin/flutter build web --release",
+  "outputDirectory": "frontend/build/web",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

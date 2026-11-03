@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
 import 'package:frontend/models/models.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
@@ -29,6 +30,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Seus Inventários'),
+      flexibleSpace: const GlassSurface(child: SizedBox.expand()),
       actions: [
         IconButton(
           tooltip: 'Sair',
@@ -63,38 +65,48 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
                 title: 'Nenhum inventário',
                 message: 'Cadastre o autor da herança e os primeiros dados do espólio.',
               ),
-            for (final item in items)
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(LucideIcons.landmark, color: AppColors.neutral),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Espólio de ${item.nomeFalecido}',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: StatusBadge(
-                        label: item.onboardingConcluido
-                            ? 'Cadastro concluído'
-                            : 'Cadastro em andamento',
-                        status: item.onboardingConcluido
-                            ? AppStatus.success
-                            : AppStatus.pending,
+            if (items.isNotEmpty)
+              ResponsiveGrid(
+                minItemWidth: 300,
+                maxColumns: 3,
+                children: [
+                  for (final item in items)
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            LucideIcons.landmark,
+                            color: AppColors.neutral,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Espólio de ${item.nomeFalecido}',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: StatusBadge(
+                              label: item.onboardingConcluido
+                                  ? 'Cadastro concluído'
+                                  : 'Cadastro em andamento',
+                              status: item.onboardingConcluido
+                                  ? AppStatus.success
+                                  : AppStatus.pending,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () =>
+                                context.go('/inventario/${item.id}/home'),
+                            icon: const Icon(LucideIcons.arrowRight),
+                            label: const Text('Acessar gestão'),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () =>
-                          context.go('/inventario/${item.id}/home'),
-                      icon: const Icon(LucideIcons.arrowRight),
-                      label: const Text('Acessar gestão'),
-                    ),
-                  ],
-                ),
+                ],
               ),
             OutlinedButton.icon(
               onPressed: () => context.go('/onboarding'),

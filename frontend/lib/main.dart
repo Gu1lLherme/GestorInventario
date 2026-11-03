@@ -37,32 +37,9 @@ class GestorInventarioApp extends StatelessWidget {
     supportedLocales: const [Locale('pt', 'BR')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     routerConfig: _router,
-    builder: (context, child) => LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 640;
-        return ColoredBox(
-          color: isWide ? AppColors.surfaceContainer : AppColors.background,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppSpacing.maxContentWidth,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  border: isWide
-                      ? const Border.symmetric(
-                          vertical: BorderSide(color: AppColors.border),
-                        )
-                      : null,
-                  boxShadow: isWide ? AppShadows.card : null,
-                ),
-                child: ClipRect(child: child ?? const SizedBox.shrink()),
-              ),
-            ),
-          ),
-        );
-      },
+    builder: (context, child) => ColoredBox(
+      color: AppColors.background,
+      child: child ?? const SizedBox.shrink(),
     ),
   );
 }

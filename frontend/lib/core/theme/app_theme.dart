@@ -30,7 +30,23 @@ abstract final class AppSpacing {
   static const xl = 40.0;
   static const mobileMargin = 24.0;
   static const wideMargin = 32.0;
-  static const maxContentWidth = 960.0;
+  static const maxContentWidth = 1280.0;
+}
+
+abstract final class AppBreakpoints {
+  static const compact = 600.0;
+  static const expanded = 1024.0;
+
+  static bool isCompact(double width) => width < compact;
+  static bool isMedium(double width) => width >= compact && width < expanded;
+  static bool isExpanded(double width) => width >= expanded;
+}
+
+abstract final class AppMotion {
+  static const fast = Duration(milliseconds: 160);
+  static const standard = Duration(milliseconds: 240);
+  static const slow = Duration(milliseconds: 300);
+  static const curve = Curves.easeOutCubic;
 }
 
 abstract final class AppRadius {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
 import 'package:go_router/go_router.dart';
@@ -24,38 +25,83 @@ class _PortalScreenState extends State<PortalScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: ScreenBody(
-        children: [
-          const SizedBox(height: 16),
-          const Center(child: BrandLogo(size: 112)),
-          Text(
-            'Gestor de Inventário',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const Text(
-            'Transparência financeira e fiduciária na gestão da herança',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 18),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final cardWidth = constraints.maxWidth >= 576
-                  ? (constraints.maxWidth - AppSpacing.lg) / 2
-                  : constraints.maxWidth;
-              return Wrap(
-                spacing: AppSpacing.lg,
-                runSpacing: AppSpacing.lg,
-                children: [
-                  SizedBox(width: cardWidth, child: _managerCard(context)),
-                  SizedBox(width: cardWidth, child: _familyCard(context)),
-                ],
-              );
-            },
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (AppBreakpoints.isExpanded(constraints.maxWidth)) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: ResponsiveContent(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 48,
+                    vertical: 48,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(flex: 5, child: _brandBlock(context, true)),
+                      const SizedBox(width: 72),
+                      Expanded(
+                        flex: 7,
+                        child: FluidEntrance(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _managerCard(context),
+                              const SizedBox(height: AppSpacing.lg),
+                              _familyCard(context),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          return ScreenBody(
+            children: [
+              const SizedBox(height: 8),
+              _brandBlock(context, false),
+              ResponsiveGrid(
+                minItemWidth: 300,
+                maxColumns: 2,
+                children: [_managerCard(context), _familyCard(context)],
+              ),
+            ],
+          );
+        },
       ),
+    ),
+  );
+
+  Widget _brandBlock(BuildContext context, bool expanded) => FluidEntrance(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: expanded
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        BrandLogo(size: expanded ? 152 : 104),
+        const SizedBox(height: 24),
+        Text(
+          'Gestor de Inventário',
+          textAlign: expanded ? TextAlign.left : TextAlign.center,
+          style: expanded
+              ? Theme.of(context).textTheme.displayMedium
+              : Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Text(
+            'Transparência financeira e fiduciária na gestão da herança.',
+            textAlign: expanded ? TextAlign.left : TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
+      ],
     ),
   );
 
@@ -171,71 +217,115 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(leading: BackButton(onPressed: () => context.go('/login'))),
+    appBar: AppBar(
+      leading: BackButton(onPressed: () => context.go('/login')),
+      flexibleSpace: const GlassSurface(child: SizedBox.expand()),
+    ),
     body: SafeArea(
-      child: Form(
-        key: _formKey,
-        child: ScreenBody(
-          children: [
-            const Center(child: BrandLogo(size: 88)),
-            Text(
-              'Acesse ou crie sua conta',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const Text(
-              'Organize e acompanhe o patrimônio da família com transparência.',
-            ),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: Text('Criar conta')),
-                ButtonSegment(value: false, label: Text('Já tenho login')),
-              ],
-              selected: {_signUp},
-              onSelectionChanged: (value) =>
-                  setState(() => _signUp = value.first),
-            ),
-            if (_signUp)
-              TextFormField(
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Nome completo'),
-                validator: (value) => value == null || value.trim().length < 3
-                    ? 'Informe seu nome.'
-                    : null,
-              ),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Seu melhor e-mail'),
-              validator: (value) => value != null && value.contains('@')
-                  ? null
-                  : 'E-mail inválido.',
-            ),
-            TextFormField(
-              controller: _password,
-              obscureText: _obscure,
-              decoration: InputDecoration(
-                labelText: 'Senha segura',
-                suffixIcon: IconButton(
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (AppBreakpoints.isExpanded(constraints.maxWidth)) {
+            return Row(
+              children: [
+                Expanded(
+                  child: ColoredBox(
+                    color: AppColors.neutral,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(48),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const BrandLogo(size: 144),
+                            const SizedBox(height: 28),
+                            Text(
+                              'Organização com serenidade.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Um ambiente seguro para administrar o patrimônio e prestar contas à família.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              validator: (value) => (value?.length ?? 0) < 6
-                  ? 'Use ao menos 6 caracteres.'
-                  : null,
-            ),
-            ElevatedButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox.square(
-                      dimension: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Continuar para o inventário'),
-            ),
-          ],
-        ),
+                Expanded(child: _authForm()),
+              ],
+            );
+          }
+          return _authForm();
+        },
       ),
+    ),
+  );
+
+  Widget _authForm() => Form(
+    key: _formKey,
+    child: ScreenBody(
+      maxWidth: 560,
+      children: [
+        const Center(child: BrandLogo(size: 88)),
+        Text(
+          'Acesse ou crie sua conta',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const Text(
+          'Organize e acompanhe o patrimônio da família com transparência.',
+        ),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: true, label: Text('Criar conta')),
+            ButtonSegment(value: false, label: Text('Já tenho login')),
+          ],
+          selected: {_signUp},
+          onSelectionChanged: (value) => setState(() => _signUp = value.first),
+        ),
+        if (_signUp)
+          TextFormField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Nome completo'),
+            validator: (value) => value == null || value.trim().length < 3
+                ? 'Informe seu nome.'
+                : null,
+          ),
+        TextFormField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'Seu melhor e-mail'),
+          validator: (value) =>
+              value != null && value.contains('@') ? null : 'E-mail inválido.',
+        ),
+        TextFormField(
+          controller: _password,
+          obscureText: _obscure,
+          decoration: InputDecoration(
+            labelText: 'Senha segura',
+            suffixIcon: IconButton(
+              onPressed: () => setState(() => _obscure = !_obscure),
+              icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
+            ),
+          ),
+          validator: (value) =>
+              (value?.length ?? 0) < 6 ? 'Use ao menos 6 caracteres.' : null,
+        ),
+        ElevatedButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Continuar para o inventário'),
+        ),
+      ],
     ),
   );
 }

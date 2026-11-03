@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/features/auth/access_screens.dart';
 import 'package:frontend/features/inventories/inventory_list_screen.dart';
 import 'package:frontend/features/inventory/inventory_screens.dart';
@@ -22,47 +23,94 @@ GoRouter createRouter(InventarioRepository repository) => GoRouter(
   },
   routes: [
     GoRoute(path: '/', redirect: (_, _) => '/login'),
-    GoRoute(path: '/login', builder: (_, _) => const PortalScreen()),
+    GoRoute(
+      path: '/login',
+      pageBuilder: (context, state) =>
+          _fluidPage(state: state, child: const PortalScreen()),
+    ),
     GoRoute(
       path: '/auth',
-      builder: (_, _) => AuthScreen(repository: repository),
+      pageBuilder: (context, state) => _fluidPage(
+        state: state,
+        child: AuthScreen(repository: repository),
+      ),
     ),
     GoRoute(
       path: '/meus-inventarios',
-      builder: (_, _) => InventoryListScreen(repository: repository),
+      pageBuilder: (context, state) => _fluidPage(
+        state: state,
+        child: InventoryListScreen(repository: repository),
+      ),
     ),
     GoRoute(
       path: '/onboarding',
-      builder: (_, _) => OnboardingScreen(repository: repository),
+      pageBuilder: (context, state) => _fluidPage(
+        state: state,
+        child: OnboardingScreen(repository: repository),
+      ),
     ),
     GoRoute(
       path: '/inventario/:id/bens/:bemId',
-      builder: (_, state) => AssetDetailScreen(
-        repository: repository,
-        inventarioId: state.pathParameters['id']!,
-        bemId: state.pathParameters['bemId']!,
+      pageBuilder: (context, state) => _fluidPage(
+        state: state,
+        child: AssetDetailScreen(
+          repository: repository,
+          inventarioId: state.pathParameters['id']!,
+          bemId: state.pathParameters['bemId']!,
+        ),
       ),
     ),
     GoRoute(
       path: '/inventario/:id/:section',
-      builder: (_, state) => InventoryAreaScreen(
-        repository: repository,
-        inventarioId: state.pathParameters['id']!,
-        section: state.pathParameters['section']!,
+      pageBuilder: (context, state) => _fluidPage(
+        state: state,
+        child: InventoryAreaScreen(
+          repository: repository,
+          inventarioId: state.pathParameters['id']!,
+          section: state.pathParameters['section']!,
+        ),
       ),
     ),
     GoRoute(
       path: '/auditoria',
-      builder: (_, state) {
+      pageBuilder: (context, state) {
         final token = state.uri.queryParameters['token'] ?? '';
-        if (token.isEmpty) return const _InvalidTokenScreen();
-        return AuditScreen(repository: repository, token: token);
+        return _fluidPage(
+          state: state,
+          child: token.isEmpty
+              ? const _InvalidTokenScreen()
+              : AuditScreen(repository: repository, token: token),
+        );
       },
     ),
   ],
   errorBuilder: (_, state) => Scaffold(
     body: Center(child: Text('Página não encontrada: ${state.uri.path}')),
   ),
+);
+
+CustomTransitionPage<void> _fluidPage({
+  required GoRouterState state,
+  required Widget child,
+}) => CustomTransitionPage<void>(
+  key: state.pageKey,
+  transitionDuration: AppMotion.standard,
+  reverseTransitionDuration: AppMotion.fast,
+  child: child,
+  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final curved = CurvedAnimation(parent: animation, curve: AppMotion.curve);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.018),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  },
 );
 
 class _InvalidTokenScreen extends StatelessWidget {

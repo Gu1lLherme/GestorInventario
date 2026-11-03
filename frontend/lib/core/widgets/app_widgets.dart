@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 class BrandLogo extends StatelessWidget {
@@ -27,17 +28,16 @@ class AppCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
+    this.onTap,
   });
 
   final Widget child;
   final EdgeInsets padding;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      boxShadow: AppShadows.card,
-    ),
+  Widget build(BuildContext context) => MotionSurface(
+    onTap: onTap,
     child: Card(
       child: Padding(padding: padding, child: child),
     ),
@@ -45,22 +45,37 @@ class AppCard extends StatelessWidget {
 }
 
 class ScreenBody extends StatelessWidget {
-  const ScreenBody({super.key, required this.children, this.padding});
+  const ScreenBody({
+    super.key,
+    required this.children,
+    this.padding,
+    this.maxWidth = AppSpacing.maxContentWidth,
+  });
 
   final List<Widget> children;
   final EdgeInsets? padding;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final horizontal = constraints.maxWidth >= 640
+      final horizontal = constraints.maxWidth >= AppBreakpoints.compact
           ? AppSpacing.wideMargin
           : AppSpacing.mobileMargin;
-      return ListView.separated(
-        padding: padding ?? EdgeInsets.fromLTRB(horizontal, 24, horizontal, 40),
-        itemCount: children.length,
-        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
-        itemBuilder: (_, index) => children[index],
+      final contentWidth = constraints.maxWidth.clamp(0.0, maxWidth);
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: contentWidth,
+          height: constraints.maxHeight,
+          child: ListView.separated(
+            padding:
+                padding ?? EdgeInsets.fromLTRB(horizontal, 24, horizontal, 40),
+            itemCount: children.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
+            itemBuilder: (_, index) => children[index],
+          ),
+        ),
       );
     },
   );

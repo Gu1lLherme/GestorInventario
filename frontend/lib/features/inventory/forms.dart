@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/utils/formatters.dart';
+import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
 import 'package:frontend/models/models.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
@@ -32,10 +33,8 @@ Future<bool?> showAssetForm(
   required InventarioRepository repository,
   required String inventarioId,
   Bem? bem,
-}) => showModalBottomSheet<bool>(
+}) => showAdaptiveModal<bool>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
   builder: (_) =>
       _AssetForm(repository: repository, inventarioId: inventarioId, bem: bem),
 );
@@ -212,10 +211,8 @@ Future<bool?> showHeirForm(
   required InventarioRepository repository,
   required String inventarioId,
   Herdeiro? herdeiro,
-}) => showModalBottomSheet<bool>(
+}) => showAdaptiveModal<bool>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
   builder: (_) => _HeirForm(
     repository: repository,
     inventarioId: inventarioId,
@@ -390,10 +387,8 @@ Future<bool?> showTransactionForm(
   required InventarioRepository repository,
   required String inventarioId,
   required String bemId,
-}) => showModalBottomSheet<bool>(
+}) => showAdaptiveModal<bool>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
   builder: (_) => _TransactionForm(
     repository: repository,
     inventarioId: inventarioId,
