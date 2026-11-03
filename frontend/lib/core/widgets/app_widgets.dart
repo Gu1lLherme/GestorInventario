@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:frontend/core/theme/app_theme.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+
+class BrandLogo extends StatelessWidget {
+  const BrandLogo({super.key, this.size = 96});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: 'Logo do Gestor de Inventário',
+    child: Image.asset(
+      'assets/branding/logo_gestor_inventario.png',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      excludeFromSemantics: true,
+    ),
+  );
+}
+
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      boxShadow: AppShadows.card,
+    ),
+    child: Card(
+      child: Padding(padding: padding, child: child),
+    ),
+  );
+}
+
+class ScreenBody extends StatelessWidget {
+  const ScreenBody({super.key, required this.children, this.padding});
+
+  final List<Widget> children;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final horizontal = constraints.maxWidth >= 640
+          ? AppSpacing.wideMargin
+          : AppSpacing.mobileMargin;
+      return ListView.separated(
+        padding: padding ?? EdgeInsets.fromLTRB(horizontal, 24, horizontal, 40),
+        itemCount: children.length,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
+        itemBuilder: (_, index) => children[index],
+      );
+    },
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.title, required this.message});
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      children: [
+        const Icon(LucideIcons.inbox, size: 36, color: AppColors.muted),
+        const SizedBox(height: 12),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(message, textAlign: TextAlign.center),
+      ],
+    ),
+  );
+}
+
+enum AppStatus { success, warning, pending, danger }
+
+class StatusBadge extends StatelessWidget {
+  const StatusBadge({
+    super.key,
+    required this.label,
+    this.status = AppStatus.pending,
+  });
+
+  final String label;
+  final AppStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, foreground) = switch (status) {
+      AppStatus.success => (AppColors.secondarySoft, AppColors.secondary),
+      AppStatus.warning => (AppColors.tertiarySoft, AppColors.tertiary),
+      AppStatus.pending => (AppColors.hover, AppColors.pending),
+      AppStatus.danger => (AppColors.dangerSoft, AppColors.danger),
+    };
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: foreground),
+      ),
+    );
+  }
+}
+
+class ErrorState extends StatelessWidget {
+  const ErrorState({super.key, required this.error, this.onRetry});
+  final Object error;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            LucideIcons.alertCircle,
+            color: AppColors.danger,
+            size: 36,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Não foi possível carregar os dados.',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 6),
+          Text(error.toString(), textAlign: TextAlign.center),
+          if (onRetry != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: onRetry,
+              child: const Text('Tentar novamente'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class AuditBanner extends StatelessWidget {
+  const AuditBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: AppColors.neutral,
+    padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+    child: const Row(
+      children: [
+        Icon(LucideIcons.shieldCheck, color: AppColors.secondary),
+        SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Modo Auditoria Familiar • Somente Leitura',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<bool> confirmDelete(BuildContext context, String label) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar exclusão'),
+        content: Text('Excluir $label? Esta ação não pode ser desfeita.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Excluir',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+void showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}

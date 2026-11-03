@@ -1,0 +1,241 @@
+import 'package:flutter/material.dart';
+import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/core/widgets/app_widgets.dart';
+import 'package:frontend/repositories/inventario_repository.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+
+class PortalScreen extends StatefulWidget {
+  const PortalScreen({super.key});
+
+  @override
+  State<PortalScreen> createState() => _PortalScreenState();
+}
+
+class _PortalScreenState extends State<PortalScreen> {
+  final _token = TextEditingController();
+
+  @override
+  void dispose() {
+    _token.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: ScreenBody(
+        children: [
+          const SizedBox(height: 16),
+          const Center(child: BrandLogo(size: 112)),
+          Text(
+            'Gestor de Inventário',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const Text(
+            'Transparência financeira e fiduciária na gestão da herança',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 18),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cardWidth = constraints.maxWidth >= 576
+                  ? (constraints.maxWidth - AppSpacing.lg) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: AppSpacing.lg,
+                runSpacing: AppSpacing.lg,
+                children: [
+                  SizedBox(width: cardWidth, child: _managerCard(context)),
+                  SizedBox(width: cardWidth, child: _familyCard(context)),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _managerCard(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(LucideIcons.shield, color: AppColors.primary),
+        const SizedBox(height: 14),
+        Text(
+          'Sou Inventariante',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Administre o espólio, declare ativos e preste contas com segurança.',
+        ),
+        const SizedBox(height: 18),
+        ElevatedButton.icon(
+          onPressed: () => context.go('/auth'),
+          icon: const Icon(LucideIcons.arrowRight),
+          label: const Text('Criar ou acessar inventário'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _familyCard(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(LucideIcons.eye, color: AppColors.tertiary),
+        const SizedBox(height: 14),
+        Text(
+          'Acesso da Família',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const StatusBadge(label: 'Somente leitura', status: AppStatus.success),
+        const SizedBox(height: 8),
+        const Text(
+          'Use o token compartilhado pelo inventariante para auditar o patrimônio.',
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _token,
+          decoration: const InputDecoration(
+            labelText: 'Token de auditoria',
+            prefixIcon: Icon(LucideIcons.keyRound),
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () {
+            final token = _token.text.trim();
+            if (token.isEmpty) {
+              return showMessage(context, 'Informe o token.');
+            }
+            context.go('/auditoria?token=${Uri.encodeQueryComponent(token)}');
+          },
+          icon: const Icon(LucideIcons.unlock),
+          label: const Text('Visualizar patrimônio'),
+        ),
+      ],
+    ),
+  );
+}
+
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key, required this.repository});
+  final InventarioRepository repository;
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _signUp = false;
+  bool _busy = false;
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      if (_signUp) {
+        await widget.repository.signUp(
+          _email.text.trim(),
+          _password.text,
+          _name.text.trim(),
+        );
+      } else {
+        await widget.repository.signIn(_email.text.trim(), _password.text);
+      }
+      if (mounted) context.go('/meus-inventarios');
+    } catch (error) {
+      if (mounted) showMessage(context, 'Falha no acesso: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(leading: BackButton(onPressed: () => context.go('/login'))),
+    body: SafeArea(
+      child: Form(
+        key: _formKey,
+        child: ScreenBody(
+          children: [
+            const Center(child: BrandLogo(size: 88)),
+            Text(
+              'Acesse ou crie sua conta',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const Text(
+              'Organize e acompanhe o patrimônio da família com transparência.',
+            ),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Criar conta')),
+                ButtonSegment(value: false, label: Text('Já tenho login')),
+              ],
+              selected: {_signUp},
+              onSelectionChanged: (value) =>
+                  setState(() => _signUp = value.first),
+            ),
+            if (_signUp)
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Nome completo'),
+                validator: (value) => value == null || value.trim().length < 3
+                    ? 'Informe seu nome.'
+                    : null,
+              ),
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Seu melhor e-mail'),
+              validator: (value) => value != null && value.contains('@')
+                  ? null
+                  : 'E-mail inválido.',
+            ),
+            TextFormField(
+              controller: _password,
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                labelText: 'Senha segura',
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
+                ),
+              ),
+              validator: (value) => (value?.length ?? 0) < 6
+                  ? 'Use ao menos 6 caracteres.'
+                  : null,
+            ),
+            ElevatedButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Continuar para o inventário'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

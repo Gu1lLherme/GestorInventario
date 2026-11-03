@@ -1,0 +1,17 @@
+name: lucide_icons
+description: Lucide icons compatibility package for Flutter 3.47+.
+version: 0.257.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  fonts:
+    - family: Lucide
+      fonts:
+        - asset: assets/lucide.ttf
