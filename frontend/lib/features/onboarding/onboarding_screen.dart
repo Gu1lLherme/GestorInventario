@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/utils/formatters.dart';
 import 'package:frontend/core/theme/app_theme.dart';
-import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
 import 'package:frontend/features/inventory/forms.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
@@ -77,10 +76,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Novo Inventário'),
-      flexibleSpace: const GlassSurface(child: SizedBox.expand()),
-    ),
     body: SafeArea(
       child: Form(
         key: _key,
@@ -98,6 +93,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: ScreenBody(
                     maxWidth: 720,
                     children: [
+                      PageHeader(
+                        title: 'Novo inventário',
+                        subtitle: 'Complete as informações essenciais para iniciar a gestão.',
+                        actions: [
+                          TextButton.icon(
+                            onPressed: () => context.go('/meus-inventarios'),
+                            icon: const Icon(Icons.close),
+                            label: const Text('Cancelar'),
+                          ),
+                        ],
+                      ),
                       Text(
                         'Etapa ${_step + 1} de 3',
                         style: Theme.of(context).textTheme.labelLarge,

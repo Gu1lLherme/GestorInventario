@@ -42,7 +42,10 @@ class _PortalScreenState extends State<PortalScreen> {
                   ),
                   child: Row(
                     children: [
-                      Expanded(flex: 5, child: _brandBlock(context, true)),
+                      Expanded(
+                        flex: 5,
+                        child: Center(child: _brandBlock(context, true)),
+                      ),
                       const SizedBox(width: 72),
                       Expanded(
                         flex: 7,
@@ -82,15 +85,13 @@ class _PortalScreenState extends State<PortalScreen> {
   Widget _brandBlock(BuildContext context, bool expanded) => FluidEntrance(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: expanded
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         BrandLogo(size: expanded ? 152 : 104),
         const SizedBox(height: 24),
         Text(
           'Gestor de Inventário',
-          textAlign: expanded ? TextAlign.left : TextAlign.center,
+          textAlign: TextAlign.center,
           style: expanded
               ? Theme.of(context).textTheme.displayMedium
               : Theme.of(context).textTheme.headlineMedium,
@@ -100,7 +101,7 @@ class _PortalScreenState extends State<PortalScreen> {
           constraints: const BoxConstraints(maxWidth: 480),
           child: Text(
             'Transparência financeira e fiduciária na gestão da herança.',
-            textAlign: expanded ? TextAlign.left : TextAlign.center,
+            textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
         ),
@@ -243,10 +244,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      leading: BackButton(onPressed: () => context.go('/login')),
-      flexibleSpace: const GlassSurface(child: SizedBox.expand()),
-    ),
     body: SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -299,6 +296,14 @@ class _AuthScreenState extends State<AuthScreen> {
       child: ScreenBody(
         maxWidth: 560,
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.go('/login'),
+              icon: const Icon(LucideIcons.arrowLeft),
+              label: const Text('Voltar ao início'),
+            ),
+          ),
           const Center(child: BrandLogo(size: 88)),
           Text(
             'Acesse ou crie sua conta',

@@ -5,6 +5,7 @@ import 'package:frontend/core/utils/formatters.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
 import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/adaptive_shell.dart';
+import 'package:frontend/features/inventory/dashboard_charts.dart';
 import 'package:frontend/features/inventory/forms.dart';
 import 'package:frontend/models/models.dart';
 import 'package:frontend/repositories/inventario_repository.dart';
@@ -70,15 +71,23 @@ class DashboardView extends StatelessWidget {
       return _DashboardContent(
         resumo: auditData!.resumo,
         bens: auditData!.bens,
+        transactions: auditData!.transacoes,
+        inventarioId: inventarioId,
+        readOnly: true,
       );
     }
-    return FutureBuilder<(ResumoInventario, List<Bem>)>(
+    return FutureBuilder<(ResumoInventario, List<Bem>, List<Transacao>)>(
       future:
           Future.wait<dynamic>([
             repository!.obterResumo(inventarioId),
             repository!.listarBens(inventarioId),
+            repository!.listarTransacoes(inventarioId),
           ]).then(
-            (values) => (values[0] as ResumoInventario, values[1] as List<Bem>),
+            (values) => (
+              values[0] as ResumoInventario,
+              values[1] as List<Bem>,
+              values[2] as List<Transacao>,
+            ),
           ),
       builder: (context, snapshot) {
         if (snapshot.hasError) return ErrorState(error: snapshot.error!);
@@ -88,6 +97,9 @@ class DashboardView extends StatelessWidget {
         return _DashboardContent(
           resumo: snapshot.data!.$1,
           bens: snapshot.data!.$2,
+          transactions: snapshot.data!.$3,
+          inventarioId: inventarioId,
+          readOnly: false,
         );
       },
     );
@@ -95,142 +107,224 @@ class DashboardView extends StatelessWidget {
 }
 
 class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.resumo, required this.bens});
+  const _DashboardContent({
+    required this.resumo,
+    required this.bens,
+    required this.transactions,
+    required this.inventarioId,
+    required this.readOnly,
+  });
+
   final ResumoInventario resumo;
   final List<Bem> bens;
+  final List<Transacao> transactions;
+  final String inventarioId;
+  final bool readOnly;
 
   @override
-  Widget build(BuildContext context) => ScreenBody(
-    children: [
-      Text(
-        'Espólio de ${resumo.nomeFalecido}',
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 900) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 2, child: _summaryCard(context)),
-                const SizedBox(width: AppSpacing.lg),
-                SizedBox(width: 330, child: _cashOverview()),
-              ],
-            );
-          }
-          return Column(
-            children: [
-              _summaryCard(context),
-              const SizedBox(height: AppSpacing.lg),
-              _cashOverview(),
-            ],
-          );
-        },
-      ),
-      Text(
-        'Ativos sob custódia',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      if (bens.isEmpty)
-        const EmptyState(
-          title: 'Acervo vazio',
-          message: 'Nenhum bem foi registrado.',
+  Widget build(BuildContext context) {
+    final monthBalance = resumo.entradasMesAtual - resumo.saidasMesAtual;
+    return ScreenBody(
+      children: [
+        PageHeader(
+          title: 'Espólio de ${resumo.nomeFalecido}',
+          subtitle: 'Visão consolidada do patrimônio e das movimentações financeiras.',
+          actions: [
+            if (!readOnly)
+              OutlinedButton.icon(
+                onPressed: () => context.go('/inventario/$inventarioId/bens'),
+                icon: const Icon(LucideIcons.landmark),
+                label: const Text('Gerenciar bens'),
+              ),
+            if (!readOnly)
+              OutlinedButton.icon(
+                onPressed: () => context.go('/meus-inventarios'),
+                icon: const Icon(LucideIcons.chevronLeft),
+                label: const Text('Meus inventários'),
+              ),
+          ],
         ),
-      if (bens.isNotEmpty)
         ResponsiveGrid(
-          minItemWidth: 300,
-          maxColumns: 3,
-          children: [for (final bem in bens.take(6)) AssetTile(bem: bem)],
+          minItemWidth: 210,
+          maxColumns: 4,
+          spacing: AppSpacing.sm,
+          children: [
+            _KpiCard(
+              icon: LucideIcons.wallet,
+              label: 'Patrimônio líquido',
+              value: resumo.patrimonioLiquido,
+              color: AppColors.neutral,
+              supportingText: 'Ativos menos obrigações',
+            ),
+            _KpiCard(
+              icon: LucideIcons.trendingUp,
+              label: 'Total de ativos',
+              value: resumo.totalBens,
+              color: AppColors.secondary,
+              supportingText:
+                  '${bens.where((item) => item.natureza == 'ativo').length} itens',
+            ),
+            _KpiCard(
+              icon: LucideIcons.trendingDown,
+              label: 'Total de dívidas',
+              value: -resumo.totalDividas,
+              color: AppColors.danger,
+              supportingText:
+                  '${bens.where((item) => item.natureza == 'passivo').length} obrigações',
+            ),
+            _KpiCard(
+              icon: LucideIcons.landmark,
+              label: 'Saldo em caixa',
+              value: resumo.saldoCaixaTotal,
+              color: AppColors.tertiary,
+              supportingText:
+                  'Mês: ${monthBalance >= 0 ? '+' : ''}${formatMoney(monthBalance)}',
+            ),
+          ],
         ),
-    ],
-  );
+        ResponsiveGrid(
+          minItemWidth: 420,
+          maxColumns: 2,
+          children: [
+            AssetDistributionChart(items: bens),
+            CashFlowChart(transactions: transactions),
+          ],
+        ),
+        Text(
+          'Patrimônio em destaque',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        if (bens.isEmpty)
+          const EmptyState(
+            title: 'Acervo vazio',
+            message: 'Nenhum bem foi registrado.',
+          ),
+        if (bens.isNotEmpty)
+          ResponsiveGrid(
+            minItemWidth: 300,
+            maxColumns: 3,
+            children: [for (final bem in bens.take(6)) AssetTile(bem: bem)],
+          ),
+        _RecentTransactions(items: transactions),
+      ],
+    );
+  }
+}
 
-  Widget _summaryCard(BuildContext context) => AppCard(
+class _KpiCard extends StatelessWidget {
+  const _KpiCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.supportingText,
+  });
+
+  final IconData icon;
+  final String label;
+  final double value;
+  final Color color;
+  final String supportingText;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Patrimônio líquido estimado'),
-        const SizedBox(height: 8),
-        Text(
-          formatMoney(resumo.patrimonioLiquido),
-          style: moneyStyle(context, size: 30),
-        ),
-        const Divider(height: 28),
         Row(
           children: [
+            Icon(icon, color: color),
+            const SizedBox(width: AppSpacing.xs),
             Expanded(
-              child: _Metric(
-                label: 'Ativos',
-                value: resumo.totalBens,
-                color: AppColors.secondary,
-              ),
-            ),
-            Expanded(
-              child: _Metric(
-                label: 'Dívidas',
-                value: -resumo.totalDividas,
-                color: AppColors.danger,
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium,
               ),
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.md),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            formatMoney(value),
+            style: moneyStyle(context, size: 22, color: color),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(supportingText, style: Theme.of(context).textTheme.bodySmall),
       ],
     ),
   );
-
-  Widget _cashOverview() => ResponsiveGrid(
-    minItemWidth: 145,
-    maxColumns: 2,
-    spacing: AppSpacing.sm,
-    children: [
-      AppCard(
-        child: _Metric(
-          label: 'Entradas no mês',
-          value: resumo.entradasMesAtual,
-          color: AppColors.secondary,
-        ),
-      ),
-      AppCard(
-        child: _Metric(
-          label: 'Saídas no mês',
-          value: -resumo.saidasMesAtual,
-          color: AppColors.danger,
-        ),
-      ),
-      AppCard(
-        child: _Metric(
-          label: 'Saldo em caixa',
-          value: resumo.saldoCaixaTotal,
-          color: AppColors.neutral,
-        ),
-      ),
-    ],
-  );
 }
 
-class _Metric extends StatelessWidget {
-  const _Metric({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-  final String label;
-  final double value;
-  final Color color;
+class _RecentTransactions extends StatelessWidget {
+  const _RecentTransactions({required this.items});
+
+  final List<Transacao> items;
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
-      const SizedBox(height: 4),
-      FittedBox(
-        child: Text(
-          formatMoney(value),
-          style: moneyStyle(context, size: 16, color: color),
+  Widget build(BuildContext context) {
+    final recent = items.take(5).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Movimentações recentes',
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-      ),
-    ],
-  );
+        const SizedBox(height: AppSpacing.sm),
+        if (recent.isEmpty)
+          const EmptyState(
+            title: 'Nenhuma movimentação',
+            message: 'Receitas e despesas aparecerão aqui.',
+          ),
+        for (final item in recent) ...[
+          AppCard(
+            child: Row(
+              children: [
+                Icon(
+                  item.tipo == 'receita'
+                      ? LucideIcons.arrowDownLeft
+                      : LucideIcons.arrowUpRight,
+                  color: item.tipo == 'receita'
+                      ? AppColors.secondary
+                      : AppColors.danger,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.titulo,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(formatDate(item.dataTransacao)),
+                    ],
+                  ),
+                ),
+                Text(
+                  formatMoney(
+                    item.tipo == 'receita' ? item.valor : -item.valor,
+                  ),
+                  style: moneyStyle(
+                    context,
+                    size: 15,
+                    color: item.tipo == 'receita'
+                        ? AppColors.secondary
+                        : AppColors.danger,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+      ],
+    );
+  }
 }
 
 class AssetsView extends StatefulWidget {
@@ -373,6 +467,19 @@ class _AssetsViewState extends State<AssetsView> {
       );
       return ScreenBody(
         children: [
+          PageHeader(
+            title: 'Bens e obrigações',
+            subtitle:
+                'Consulte, filtre e atualize os itens que compõem o espólio.',
+            actions: [
+              if (!readOnly)
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/meus-inventarios'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  label: const Text('Meus inventários'),
+                ),
+            ],
+          ),
           _assetsHeader(context, net),
           if (items.isEmpty)
             const EmptyState(
@@ -594,30 +701,22 @@ class _FamilyViewState extends State<FamilyView> {
       final items = snapshot.data!;
       return ScreenBody(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Família e participantes',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    Text(
-                      '${items.length} integrantes • Gestão transparente de acessos',
-                    ),
-                  ],
+          PageHeader(
+            title: 'Família e participantes',
+            subtitle:
+                '${items.length} integrantes • Gestão transparente de acessos',
+            actions: [
+              if (!readOnly)
+                ElevatedButton.icon(
+                  onPressed: () => _form(),
+                  icon: const Icon(LucideIcons.plus),
+                  label: const Text('Adicionar familiar'),
                 ),
-              ),
-              if (!readOnly && MediaQuery.sizeOf(context).width >= 700)
-                SizedBox(
-                  width: 190,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _form(),
-                    icon: const Icon(LucideIcons.plus),
-                    label: const Text('Adicionar'),
-                  ),
+              if (!readOnly)
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/meus-inventarios'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  label: const Text('Meus inventários'),
                 ),
             ],
           ),
@@ -627,12 +726,6 @@ class _FamilyViewState extends State<FamilyView> {
               message: 'Adicione os participantes do espólio.',
             ),
           if (items.isNotEmpty) _familyContent(items),
-          if (!readOnly && MediaQuery.sizeOf(context).width < 700)
-            ElevatedButton.icon(
-              onPressed: () => _form(),
-              icon: const Icon(LucideIcons.plus),
-              label: const Text('Adicionar familiar'),
-            ),
         ],
       );
     },
@@ -750,8 +843,17 @@ class SettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ScreenBody(
     children: [
-      Text('Configurações', style: Theme.of(context).textTheme.headlineSmall),
-      const Text('Gestão da conta e do inventário'),
+      PageHeader(
+        title: 'Configurações',
+        subtitle: 'Gestão da conta e do inventário.',
+        actions: [
+          OutlinedButton.icon(
+            onPressed: () => context.go('/meus-inventarios'),
+            icon: const Icon(LucideIcons.chevronLeft),
+            label: const Text('Meus inventários'),
+          ),
+        ],
+      ),
       ResponsiveGrid(
         minItemWidth: 320,
         maxColumns: 2,
@@ -832,47 +934,57 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Detalhes do bem'),
-      flexibleSpace: const GlassSurface(child: SizedBox.expand()),
-    ),
-    body: FutureBuilder<(Bem, List<Transacao>)>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return ErrorState(error: snapshot.error!);
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final bem = snapshot.data!.$1;
-        final transactions = snapshot.data!.$2;
-        return ScreenBody(
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final overview = _detailOverview(context, bem);
-                final ledger = _transactionLedger(context, transactions);
-                if (constraints.maxWidth >= 900) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    body: SafeArea(
+      child: FutureBuilder<(Bem, List<Transacao>)>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return ErrorState(error: snapshot.error!);
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final bem = snapshot.data!.$1;
+          final transactions = snapshot.data!.$2;
+          return ScreenBody(
+            children: [
+              PageHeader(
+                title: 'Detalhes do bem',
+                subtitle: bem.descricao,
+                actions: [
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        context.go('/inventario/${widget.inventarioId}/bens'),
+                    icon: const Icon(LucideIcons.arrowLeft),
+                    label: const Text('Voltar aos bens'),
+                  ),
+                ],
+              ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final overview = _detailOverview(context, bem);
+                  final ledger = _transactionLedger(context, transactions);
+                  if (constraints.maxWidth >= 900) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: 360, child: overview),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(child: ledger),
+                      ],
+                    );
+                  }
+                  return Column(
                     children: [
-                      SizedBox(width: 360, child: overview),
-                      const SizedBox(width: AppSpacing.lg),
-                      Expanded(child: ledger),
+                      overview,
+                      const SizedBox(height: AppSpacing.lg),
+                      ledger,
                     ],
                   );
-                }
-                return Column(
-                  children: [
-                    overview,
-                    const SizedBox(height: AppSpacing.lg),
-                    ledger,
-                  ],
-                );
-              },
-            ),
-          ],
-        );
-      },
+                },
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
 

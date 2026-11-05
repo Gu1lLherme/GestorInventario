@@ -28,94 +28,134 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Seus Inventários'),
-      flexibleSpace: const GlassSurface(child: SizedBox.expand()),
-      actions: [
-        IconButton(
-          tooltip: 'Sair',
-          onPressed: () async {
-            await widget.repository.signOut();
-            if (context.mounted) context.go('/login');
-          },
-          icon: const Icon(LucideIcons.logOut),
-        ),
-      ],
-    ),
-    body: FutureBuilder<List<Inventario>>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return ErrorState(
-            error: snapshot.error!,
-            onRetry: () => setState(_load),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final items = snapshot.data!;
-        return ScreenBody(
-          children: [
-            const Text(
-              'Selecione um espólio para administrar ou inicie um novo.',
-            ),
-            if (items.isEmpty)
-              const EmptyState(
-                title: 'Nenhum inventário',
-                message: 'Cadastre o autor da herança e os primeiros dados do espólio.',
-              ),
-            if (items.isNotEmpty)
-              ResponsiveGrid(
-                minItemWidth: 300,
-                maxColumns: 3,
-                children: [
-                  for (final item in items)
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            LucideIcons.landmark,
-                            color: AppColors.neutral,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Espólio de ${item.nomeFalecido}',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 6),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: StatusBadge(
-                              label: item.onboardingConcluido
-                                  ? 'Cadastro concluído'
-                                  : 'Cadastro em andamento',
-                              status: item.onboardingConcluido
-                                  ? AppStatus.success
-                                  : AppStatus.pending,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton.icon(
-                            onPressed: () =>
-                                context.go('/inventario/${item.id}/home'),
-                            icon: const Icon(LucideIcons.arrowRight),
-                            label: const Text('Acessar gestão'),
-                          ),
-                        ],
-                      ),
-                    ),
+    body: SafeArea(
+      child: FutureBuilder<List<Inventario>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return ErrorState(
+              error: snapshot.error!,
+              onRetry: () => setState(_load),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final items = snapshot.data!;
+          return ScreenBody(
+            children: [
+              PageHeader(
+                title: 'Seus inventários',
+                subtitle:
+                    'Selecione um espólio para administrar ou inicie um novo.',
+                actions: [
+                  ElevatedButton.icon(
+                    onPressed: () => context.go('/onboarding'),
+                    icon: const Icon(LucideIcons.plus),
+                    label: const Text('Novo inventário'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await widget.repository.signOut();
+                      if (context.mounted) context.go('/login');
+                    },
+                    icon: const Icon(LucideIcons.logOut),
+                    label: const Text('Sair'),
+                  ),
                 ],
               ),
-            OutlinedButton.icon(
-              onPressed: () => context.go('/onboarding'),
-              icon: const Icon(LucideIcons.plus),
-              label: const Text('Iniciar novo inventário'),
+              if (items.isEmpty)
+                const EmptyState(
+                  title: 'Nenhum inventário',
+                  message: 'Cadastre o autor da herança e os primeiros dados do espólio.',
+                ),
+              if (items.isNotEmpty)
+                ResponsiveGrid(
+                  minItemWidth: 300,
+                  maxColumns: 3,
+                  children: [
+                    for (final item in items)
+                      InventorySummaryCard(
+                        item: item,
+                        onOpen: () => context.go('/inventario/${item.id}/home'),
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class InventorySummaryCard extends StatelessWidget {
+  const InventorySummaryCard({
+    super.key,
+    required this.item,
+    required this.onOpen,
+  });
+
+  final Inventario item;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 232,
+    child: AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLow,
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  LucideIcons.landmark,
+                  color: AppColors.neutral,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Espólio de ${item.nomeFalecido}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StatusBadge(
+              label: item.onboardingConcluido
+                  ? 'Cadastro concluído'
+                  : 'Cadastro em andamento',
+              status: item.onboardingConcluido
+                  ? AppStatus.success
+                  : AppStatus.pending,
             ),
-          ],
-        );
-      },
+          ),
+          const Spacer(),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: onOpen,
+              icon: const Icon(LucideIcons.arrowRight),
+              label: const Text('Acessar gestão'),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
