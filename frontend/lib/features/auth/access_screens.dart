@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:frontend/core/auth/auth_error_message.dart';
+import 'package:frontend/core/forms/input_rules.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
@@ -150,6 +151,12 @@ class _PortalScreenState extends State<PortalScreen> {
         const SizedBox(height: 16),
         TextField(
           controller: _token,
+          autocorrect: false,
+          enableSuggestions: false,
+          inputFormatters: [
+            FilteringTextInputFormatter.deny(RegExp(r'\s')),
+            LengthLimitingTextInputFormatter(64),
+          ],
           decoration: const InputDecoration(
             labelText: 'Token de auditoria',
             prefixIcon: Icon(LucideIcons.keyRound),
@@ -159,8 +166,9 @@ class _PortalScreenState extends State<PortalScreen> {
         OutlinedButton.icon(
           onPressed: () {
             final token = _token.text.trim();
-            if (token.isEmpty) {
-              return showMessage(context, 'Informe o token.');
+            final error = AppValidators.auditToken(token);
+            if (error != null) {
+              return showMessage(context, error);
             }
             context.go('/auditoria?token=${Uri.encodeQueryComponent(token)}');
           },
@@ -205,13 +213,13 @@ class _AuthScreenState extends State<AuthScreen> {
       final AuthResponse response;
       if (_signUp) {
         response = await widget.repository.signUp(
-          _email.text.trim(),
+          InputSanitizers.email(_email.text),
           _password.text,
           _name.text.trim(),
         );
       } else {
         response = await widget.repository.signIn(
-          _email.text.trim(),
+          InputSanitizers.email(_email.text),
           _password.text,
         );
       }
@@ -321,10 +329,10 @@ class _AuthScreenState extends State<AuthScreen> {
               controller: _name,
               autofillHints: const [AutofillHints.name],
               textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: [LengthLimitingTextInputFormatter(120)],
               decoration: const InputDecoration(labelText: 'Nome completo'),
-              validator: (value) => value == null || value.trim().length < 3
-                  ? 'Informe seu nome.'
-                  : null,
+              validator: AppValidators.name,
             ),
           TextFormField(
             controller: _email,
@@ -332,10 +340,9 @@ class _AuthScreenState extends State<AuthScreen> {
             autofillHints: const [AutofillHints.username, AutofillHints.email],
             textInputAction: TextInputAction.next,
             autocorrect: false,
+            inputFormatters: [LengthLimitingTextInputFormatter(254)],
             decoration: const InputDecoration(labelText: 'Seu melhor e-mail'),
-            validator: (value) => value != null && value.contains('@')
-                ? null
-                : 'E-mail inválido.',
+            validator: AppValidators.email,
           ),
           TextFormField(
             controller: _password,
@@ -344,6 +351,7 @@ class _AuthScreenState extends State<AuthScreen> {
               _signUp ? AutofillHints.newPassword : AutofillHints.password,
             ],
             textInputAction: TextInputAction.done,
+            inputFormatters: [LengthLimitingTextInputFormatter(128)],
             onFieldSubmitted: (_) => _busy ? null : _submit(),
             decoration: InputDecoration(
               labelText: 'Senha segura',
@@ -352,8 +360,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
               ),
             ),
-            validator: (value) =>
-                (value?.length ?? 0) < 6 ? 'Use ao menos 6 caracteres.' : null,
+            validator: AppValidators.password,
           ),
           ElevatedButton(
             onPressed: _busy ? null : _submit,
