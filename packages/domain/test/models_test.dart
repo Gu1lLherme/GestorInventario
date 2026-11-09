@@ -10,9 +10,16 @@ void main() {
       'tipo': 'imovel',
       'descricao': 'Casa',
       'valor': '450000.50',
+      'cep': '01001000',
+      'logradouro': 'Praça da Sé',
+      'numero': '10',
+      'cidade': 'São Paulo',
+      'uf': 'SP',
     });
     expect(bem.valor, 450000.5);
     expect(bem.toJson()['inventario_id'], 'inv-1');
+    expect(bem.cep, '01001000');
+    expect(bem.toJson()['logradouro'], 'Praça da Sé');
   });
 
   test('Painel de auditoria desserializa as quatro seções', () {

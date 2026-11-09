@@ -36,7 +36,7 @@ class InventoryAreaScreen extends StatelessWidget {
       AdaptiveDestination(icon: LucideIcons.users, label: 'Família'),
       AdaptiveDestination(icon: LucideIcons.settings, label: 'Ajustes'),
     ],
-    onAccountPressed: () => context.go('/meus-inventarios'),
+    onAccountPressed: () => context.go('/inventarios'),
     onDestinationSelected: (value) {
       final target = ['home', 'bens', 'familia', 'config'][value];
       context.go('/inventario/$inventarioId/$target');

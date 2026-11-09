@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestor_inventario_app/core/auth/auth_error_message.dart';
 import 'package:gestor_inventario_app/core/router/app_router.dart';
+import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -41,5 +43,24 @@ void main() {
     expect(notifications, 1);
     refresh.dispose();
     await controller.close();
+  });
+
+  test('expõe somente a rota canônica de inventários', () {
+    final repository = InventarioRepository(
+      SupabaseClient(
+        'https://example.supabase.co',
+        'test-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      ),
+    );
+    final router = createRouter(repository);
+    addTearDown(router.dispose);
+
+    final paths = router.configuration.routes
+        .whereType<GoRoute>()
+        .map((route) => route.path)
+        .toList();
+    expect(paths, contains('/inventarios'));
+    expect(paths, isNot(contains('/meus-inventarios')));
   });
 }

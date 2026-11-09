@@ -4,21 +4,36 @@ import 'package:gestor_inventario_app/core/widgets/adaptive_layout.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 class BrandLogo extends StatelessWidget {
-  const BrandLogo({super.key, this.size = 96});
+  const BrandLogo({super.key, this.size = 96, this.elevated = false});
 
   final double size;
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
     label: 'Logo do Gestor de Inventário',
-    child: Image.asset(
-      'assets/branding/logo_gestor_inventario.png',
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
-      excludeFromSemantics: true,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        boxShadow: elevated
+            ? const [
+                BoxShadow(
+                  color: Color(0x330A2540),
+                  offset: Offset(0, 14),
+                  blurRadius: 30,
+                ),
+              ]
+            : null,
+      ),
+      child: Image.asset(
+        'assets/branding/logo_gestor_inventario.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        excludeFromSemantics: true,
+      ),
     ),
   );
 }

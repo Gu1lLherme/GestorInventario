@@ -1,0 +1,2 @@
+-- Seeds locais devem conter somente dados fictícios e reproduzíveis.
+-- Este arquivo permanece vazio até a definição dos cenários de desenvolvimento.

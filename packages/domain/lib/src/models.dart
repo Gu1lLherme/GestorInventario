@@ -113,6 +113,13 @@ class Bem {
     this.identificacao,
     this.documentoUrl,
     this.observacoes,
+    this.cep,
+    this.logradouro,
+    this.numero,
+    this.complemento,
+    this.bairro,
+    this.cidade,
+    this.uf,
   });
 
   final String id;
@@ -124,6 +131,13 @@ class Bem {
   final double valor;
   final String? documentoUrl;
   final String? observacoes;
+  final String? cep;
+  final String? logradouro;
+  final String? numero;
+  final String? complemento;
+  final String? bairro;
+  final String? cidade;
+  final String? uf;
 
   factory Bem.fromJson(Map<String, dynamic> json) => Bem(
     id: json['id'].toString(),
@@ -135,6 +149,13 @@ class Bem {
     valor: _number(json['valor']),
     documentoUrl: json['documento_url']?.toString(),
     observacoes: json['observacoes']?.toString(),
+    cep: json['cep']?.toString(),
+    logradouro: json['logradouro']?.toString(),
+    numero: json['numero']?.toString(),
+    complemento: json['complemento']?.toString(),
+    bairro: json['bairro']?.toString(),
+    cidade: json['cidade']?.toString(),
+    uf: json['uf']?.toString(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -146,6 +167,13 @@ class Bem {
     'valor': valor,
     'documento_url': documentoUrl,
     'observacoes': observacoes,
+    'cep': cep,
+    'logradouro': logradouro,
+    'numero': numero,
+    'complemento': complemento,
+    'bairro': bairro,
+    'cidade': cidade,
+    'uf': uf,
   };
 }
 

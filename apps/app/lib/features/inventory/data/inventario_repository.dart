@@ -17,7 +17,7 @@ class InventarioRepository {
       _client.auth.signUp(
         email: email,
         password: password,
-        data: {'nome': nome},
+        data: {'display_name': nome.trim()},
       );
 
   Future<void> signOut() => _client.auth.signOut();
