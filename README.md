@@ -65,6 +65,21 @@ flutter run `
   --dart-define=SUPABASE_ANON_KEY=sua-chave-publicavel
 ```
 
+## Banco local com Supabase
+
+O schema do banco é controlado pelas migrations em `supabase/migrations`. Para
+subir Postgres, Auth, Storage e Studio localmente:
+
+```powershell
+npm install
+npm run supabase:start
+npm run db:reset
+```
+
+O fluxo completo para capturar o schema existente, criar migrations, testar
+localmente e atualizar o remoto está em
+[`supabase/README.md`](supabase/README.md).
+
 ## Executar a API Dart
 
 ```powershell

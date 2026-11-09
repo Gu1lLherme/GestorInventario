@@ -22,7 +22,7 @@ class SettingsView extends StatelessWidget {
         subtitle: 'Gestão da conta e do inventário.',
         actions: [
           OutlinedButton.icon(
-            onPressed: () => context.go('/meus-inventarios'),
+            onPressed: () => context.go('/inventarios'),
             icon: const Icon(LucideIcons.chevronLeft),
             label: const Text('Meus inventários'),
           ),

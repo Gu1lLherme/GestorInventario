@@ -10,6 +10,7 @@
 **/build/
 **/coverage/
 /.flutter-sdk/
+/node_modules/
 
 # IDEs e ferramentas locais
 /.vscode/
@@ -27,4 +28,6 @@ Thumbs.db
 # Referências de design locais; o plano arquitetural é versionado.
 /docs/*
 !/docs/RefatoraçãoEstrutura.md
+!/docs/Evolution/
+!/docs/Evolution/JornadaUsuario.md
 /.docs/

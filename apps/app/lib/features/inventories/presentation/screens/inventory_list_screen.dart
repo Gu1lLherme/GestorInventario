@@ -9,6 +9,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 class InventoryListScreen extends StatefulWidget {
   const InventoryListScreen({super.key, required this.repository});
+
   final InventarioRepository repository;
 
   @override
@@ -17,6 +18,7 @@ class InventoryListScreen extends StatefulWidget {
 
 class _InventoryListScreenState extends State<InventoryListScreen> {
   late Future<List<Inventario>> _future;
+  bool _redirectScheduled = false;
 
   @override
   void initState() {
@@ -24,7 +26,18 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
     _load();
   }
 
-  void _load() => _future = widget.repository.listarInventarios();
+  void _load() {
+    _redirectScheduled = false;
+    _future = widget.repository.listarInventarios();
+  }
+
+  void _redirectEmptyInventory() {
+    if (_redirectScheduled) return;
+    _redirectScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go('/onboarding');
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -42,6 +55,15 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           final items = snapshot.data!;
+          if (items.isEmpty) {
+            _redirectEmptyInventory();
+            return Center(
+              child: Semantics(
+                label: 'Preparando cadastro do primeiro inventário',
+                child: const CircularProgressIndicator(),
+              ),
+            );
+          }
           return ScreenBody(
             children: [
               PageHeader(
@@ -54,33 +76,19 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
                     icon: const Icon(LucideIcons.plus),
                     label: const Text('Novo inventário'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      await widget.repository.signOut();
-                      if (context.mounted) context.go('/login');
-                    },
-                    icon: const Icon(LucideIcons.logOut),
-                    label: const Text('Sair'),
-                  ),
                 ],
               ),
-              if (items.isEmpty)
-                const EmptyState(
-                  title: 'Nenhum inventário',
-                  message: 'Cadastre o autor da herança e os primeiros dados do espólio.',
-                ),
-              if (items.isNotEmpty)
-                ResponsiveGrid(
-                  minItemWidth: 300,
-                  maxColumns: 3,
-                  children: [
-                    for (final item in items)
-                      InventorySummaryCard(
-                        item: item,
-                        onOpen: () => context.go('/inventario/${item.id}/home'),
-                      ),
-                  ],
-                ),
+              ResponsiveGrid(
+                minItemWidth: 300,
+                maxColumns: 3,
+                children: [
+                  for (final item in items)
+                    InventorySummaryCard(
+                      item: item,
+                      onOpen: () => context.go('/inventario/${item.id}/home'),
+                    ),
+                ],
+              ),
             ],
           );
         },

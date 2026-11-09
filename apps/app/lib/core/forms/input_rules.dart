@@ -13,6 +13,7 @@ abstract final class InputSanitizers {
 
 abstract final class AppInputFormatters {
   static final cpf = _DigitMaskFormatter(maxDigits: 11, mask: formatCpfInput);
+  static final cep = _DigitMaskFormatter(maxDigits: 8, mask: formatCepInput);
   static final phone = _DigitMaskFormatter(
     maxDigits: 11,
     mask: formatPhoneInput,
@@ -25,6 +26,8 @@ abstract final class AppInputFormatters {
 }
 
 abstract final class AppValidators {
+  static const auditTokenLength = 36;
+
   static String? requiredText(String? value) =>
       value == null || value.trim().isEmpty ? 'Campo obrigatório.' : null;
 
@@ -53,14 +56,25 @@ abstract final class AppValidators {
     return _isEmail(normalized) ? null : 'E-mail inválido.';
   }
 
-  static String? password(String? value) =>
-      (value?.length ?? 0) < 6 ? 'Use ao menos 6 caracteres.' : null;
+  static String? password(String? value) {
+    final password = value ?? '';
+    if (password.length < 8 ||
+        !RegExp(r'[a-z]').hasMatch(password) ||
+        !RegExp(r'[A-Z]').hasMatch(password) ||
+        !RegExp(r'[^A-Za-z0-9\s]').hasMatch(password)) {
+      return 'Use 8+ caracteres, com maiúscula, minúscula e símbolo.';
+    }
+    return null;
+  }
 
   static String? auditToken(String? value) {
     final normalized = value?.trim() ?? '';
     if (normalized.isEmpty) return 'Informe o token.';
-    if (normalized.length < 16 ||
-        !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(normalized)) {
+    if (normalized.length != auditTokenLength ||
+        !RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+          caseSensitive: false,
+        ).hasMatch(normalized)) {
       return 'Token de auditoria inválido.';
     }
     return null;
@@ -76,6 +90,12 @@ abstract final class AppValidators {
     return digits.length == 10 || digits.length == 11
         ? null
         : 'Informe um telefone com DDD.';
+  }
+
+  static String? optionalCep(String? value) {
+    final digits = InputSanitizers.digits(value);
+    if (digits.isEmpty) return null;
+    return digits.length == 8 ? null : 'Informe um CEP com 8 dígitos.';
   }
 
   static String? positiveMoney(String? value) {
@@ -152,6 +172,13 @@ String formatPhoneInput(String? value) {
   final prefixLength = limited.length == 11 ? 5 : 4;
   if (number.length <= prefixLength) return '($area) $number';
   return '($area) ${number.substring(0, prefixLength)}-${number.substring(prefixLength)}';
+}
+
+String formatCepInput(String? value) {
+  final digits = InputSanitizers.digits(value);
+  final limited = digits.substring(0, math.min(8, digits.length));
+  if (limited.length <= 5) return limited;
+  return '${limited.substring(0, 5)}-${limited.substring(5)}';
 }
 
 String formatCurrencyInput(num? value) => value == null

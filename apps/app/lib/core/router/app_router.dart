@@ -43,11 +43,11 @@ GoRouter createRouter(
         location == '/login' || location == '/auth' || location == '/auditoria';
     final signedIn = repository.currentUser != null;
     if (location == '/') {
-      return signedIn ? '/meus-inventarios' : '/login';
+      return signedIn ? '/inventarios' : '/login';
     }
     if (!signedIn && !publicRoute) return '/auth';
     if (signedIn && location == '/auth') {
-      return '/meus-inventarios';
+      return '/inventarios';
     }
     return null;
   },
@@ -66,7 +66,7 @@ GoRouter createRouter(
       ),
     ),
     GoRoute(
-      path: '/meus-inventarios',
+      path: '/inventarios',
       pageBuilder: (context, state) => _fluidPage(
         state: state,
         child: InventoryListScreen(repository: repository),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:gestor_inventario_app/core/auth/auth_error_message.dart';
 import 'package:gestor_inventario_app/core/forms/input_rules.dart';
 import 'package:gestor_inventario_app/core/theme/app_theme.dart';
+import 'package:gestor_inventario_app/core/widgets/adaptive_layout.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
 import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
 import 'package:go_router/go_router.dart';
@@ -63,7 +64,7 @@ class _AuthScreenState extends State<AuthScreen> {
         return;
       }
       TextInput.finishAutofillContext();
-      if (mounted) context.go('/meus-inventarios');
+      if (mounted) context.go('/inventarios');
     } on AuthException catch (error) {
       if (mounted) showMessage(context, authErrorMessage(error));
     } catch (_) {
@@ -177,35 +178,170 @@ class _AuthScreenState extends State<AuthScreen> {
             decoration: const InputDecoration(labelText: 'Seu melhor e-mail'),
             validator: AppValidators.email,
           ),
-          TextFormField(
-            controller: _password,
-            obscureText: _obscure,
-            autofillHints: [
-              _signUp ? AutofillHints.newPassword : AutofillHints.password,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _password,
+                obscureText: _obscure,
+                autofillHints: [
+                  _signUp ? AutofillHints.newPassword : AutofillHints.password,
+                ],
+                textInputAction: TextInputAction.done,
+                inputFormatters: [LengthLimitingTextInputFormatter(128)],
+                onFieldSubmitted: (_) => _busy ? null : _submit(),
+                decoration: InputDecoration(
+                  labelText: 'Senha segura',
+                  errorMaxLines: 3,
+                  suffixIcon: IconButton(
+                    tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
+                  ),
+                ),
+                validator: AppValidators.password,
+              ),
+              if (_signUp) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _PasswordRequirements(controller: _password),
+              ],
             ],
-            textInputAction: TextInputAction.done,
-            inputFormatters: [LengthLimitingTextInputFormatter(128)],
-            onFieldSubmitted: (_) => _busy ? null : _submit(),
-            decoration: InputDecoration(
-              labelText: 'Senha segura',
-              suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscure = !_obscure),
-                icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
+          ),
+          MotionSurface(
+            borderRadius: AppRadius.control,
+            enabled: !_busy,
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _busy ? null : _submit,
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : AppMotion.fast,
+                  child: _busy
+                      ? Semantics(
+                          key: ValueKey('auth-loading'),
+                          label: 'Autenticando',
+                          child: const SizedBox.square(
+                            dimension: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )
+                      : const Text(
+                          'Continuar para o inventário',
+                          key: ValueKey('auth-label'),
+                        ),
+                ),
               ),
             ),
-            validator: AppValidators.password,
-          ),
-          ElevatedButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Continuar para o inventário'),
           ),
         ],
       ),
     ),
   );
+}
+
+class _PasswordRequirements extends StatelessWidget {
+  const _PasswordRequirements({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (context, value, _) {
+          final password = value.text;
+          final requirements = <(String, bool)>[
+            ('8 ou mais caracteres', password.length >= 8),
+            ('Uma letra maiúscula', RegExp(r'[A-Z]').hasMatch(password)),
+            ('Uma letra minúscula', RegExp(r'[a-z]').hasMatch(password)),
+            (
+              'Um caractere especial',
+              RegExp(r'[^A-Za-z0-9\s]').hasMatch(password),
+            ),
+          ];
+          return Semantics(
+            container: true,
+            label: 'Requisitos da senha',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'A senha deve conter:',
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: AppColors.onSurfaceVariant),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const spacing = AppSpacing.sm;
+                    final columns = constraints.maxWidth >= 340 ? 2 : 1;
+                    final itemWidth = columns == 2
+                        ? (constraints.maxWidth - spacing) / 2
+                        : constraints.maxWidth;
+                    return Wrap(
+                      spacing: spacing,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        for (final requirement in requirements)
+                          SizedBox(
+                            width: itemWidth,
+                            child: _PasswordRequirement(
+                              label: requirement.$1,
+                              met: requirement.$2,
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      );
+}
+
+class _PasswordRequirement extends StatelessWidget {
+  const _PasswordRequirement({required this.label, required this.met});
+
+  final String label;
+  final bool met;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = met ? AppColors.secondary : AppColors.muted;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      label: '$label: ${met ? 'atendido' : 'pendente'}',
+      child: Row(
+        children: [
+          AnimatedSwitcher(
+            duration: reduceMotion ? Duration.zero : AppMotion.fast,
+            child: Icon(
+              met ? LucideIcons.checkCircle2 : LucideIcons.circle,
+              key: ValueKey(met),
+              size: 17,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: AnimatedDefaultTextStyle(
+              duration: reduceMotion ? Duration.zero : AppMotion.fast,
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                color: color,
+                fontWeight: met ? FontWeight.w600 : FontWeight.w400,
+              ),
+              child: Text(label),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

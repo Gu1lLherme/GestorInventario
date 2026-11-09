@@ -69,5 +69,32 @@ void main() {
       isNull,
     );
     expect(AppValidators.auditToken('token curto'), isNotNull);
+    expect(
+      AppValidators.auditToken('123e4567-e89b-12d3-a456-426614174000-extra'),
+      isNotNull,
+    );
+    expect(
+      AppValidators.auditToken('xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
+      isNotNull,
+    );
+  });
+
+  test('senha exige comprimento, caixa alta, caixa baixa e símbolo', () {
+    expect(AppValidators.password('Forte@123'), isNull);
+    expect(AppValidators.password('Curta@1'), isNotNull);
+    expect(AppValidators.password('semsimboloA1'), isNotNull);
+    expect(AppValidators.password('SEM-MINUSCULA1'), isNotNull);
+    expect(AppValidators.password('sem-maiuscula1'), isNotNull);
+  });
+
+  test('CEP aceita somente oito dígitos e aplica máscara', () {
+    final formatted = AppInputFormatters.cep.formatEditUpdate(
+      TextEditingValue.empty,
+      const TextEditingValue(text: '01001abc00099'),
+    );
+    expect(formatted.text, '01001-000');
+    expect(AppValidators.optionalCep(''), isNull);
+    expect(AppValidators.optionalCep('01001-000'), isNull);
+    expect(AppValidators.optionalCep('01001'), isNotNull);
   });
 }

@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gestor_inventario_app/core/forms/input_rules.dart';
-import 'package:gestor_inventario_app/core/utils/formatters.dart';
 import 'package:gestor_inventario_app/core/theme/app_theme.dart';
+import 'package:gestor_inventario_app/core/utils/formatters.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
-import 'package:gestor_inventario_app/features/inventory/presentation/forms/forms.dart';
 import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
+import 'package:gestor_inventario_app/features/onboarding/domain/onboarding_drafts.dart';
+import 'package:gestor_inventario_app/features/onboarding/presentation/widgets/onboarding_steps.dart';
 import 'package:go_router/go_router.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.repository});
+
   final InventarioRepository repository;
 
   @override
@@ -17,35 +19,69 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final _key = GlobalKey<FormState>();
+  final _estateFormKey = GlobalKey<FormState>();
+  final _familyFormKey = GlobalKey<FormState>();
   final _deceased = TextEditingController();
-  final _cpf = TextEditingController();
-  final _heir = TextEditingController();
-  final _asset = TextEditingController();
-  final _value = TextEditingController();
+  final _deceasedCpf = TextEditingController();
+  final _inventorName = TextEditingController();
+  final _inventorCpf = TextEditingController();
+  final _family = <OnboardingFamilyDraft>[];
+  final _assets = <OnboardingAssetDraft>[];
   DateTime _death = DateTime.now();
   String _regime = 'comunhao_parcial';
-  String _kinship = 'filho';
-  String _assetType = 'imovel';
   int _step = 0;
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    final metadata = widget.repository.currentUser?.userMetadata;
+    final displayName = metadata?['display_name']?.toString().trim();
+    final legacyName = metadata?['nome']?.toString().trim();
+    final metadataName = displayName?.isNotEmpty == true
+        ? displayName
+        : legacyName;
+    if (metadataName != null && metadataName.isNotEmpty) {
+      _inventorName.text = metadataName;
+    }
+  }
+
+  @override
   void dispose() {
-    for (final controller in [_deceased, _cpf, _heir, _asset, _value]) {
+    for (final controller in [
+      _deceased,
+      _deceasedCpf,
+      _inventorName,
+      _inventorCpf,
+    ]) {
       controller.dispose();
     }
     super.dispose();
   }
 
   Future<void> _next() async {
-    if (!_key.currentState!.validate()) return;
-    if (_step < 2) return setState(() => _step++);
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_step == 0) {
+      if (!_estateFormKey.currentState!.validate()) return;
+      return setState(() => _step = 1);
+    }
+    if (_step == 1) {
+      if (!_familyFormKey.currentState!.validate()) return;
+      return setState(() => _step = 2);
+    }
+    if (_assets.isEmpty) {
+      showMessage(context, 'Adicione ao menos um bem antes de concluir.');
+      return;
+    }
+    await _complete();
+  }
+
+  Future<void> _complete() async {
     setState(() => _busy = true);
     try {
       final inventory = await widget.repository.criarInventario({
         'nome_falecido': _deceased.text.trim(),
-        'cpf_falecido': InputSanitizers.digits(_cpf.text),
+        'cpf_falecido': InputSanitizers.digits(_deceasedCpf.text),
         'data_obito': _death.toIso8601String().split('T').first,
         'regime_bens': _regime,
         'status_pagamento': true,
@@ -53,18 +89,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       });
       await widget.repository.criarHerdeiro({
         'inventario_id': inventory.id,
-        'nome': _heir.text.trim(),
-        'parentesco': _kinship,
-        'papel_espolio': 'herdeiro',
-        'percentual_partilha': 100,
+        'nome': _inventorName.text.trim(),
+        'cpf': InputSanitizers.digits(_inventorCpf.text),
+        'parentesco': 'outro',
+        'papel_espolio': 'inventariante',
+        'percentual_partilha': 0,
       });
-      await widget.repository.criarBem({
-        'inventario_id': inventory.id,
-        'natureza': 'ativo',
-        'tipo': _assetType,
-        'descricao': _asset.text.trim(),
-        'valor': parseMoney(_value.text),
-      });
+      for (final member in _family) {
+        await widget.repository.criarHerdeiro(member.toValues(inventory.id));
+      }
+      for (final asset in _assets) {
+        await widget.repository.criarBem(asset.toValues(inventory.id));
+      }
       await widget.repository.atualizarInventario(inventory.id, {
         'onboarding_concluido': true,
       });
@@ -79,236 +115,177 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Form(
-        key: _key,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final expanded = AppBreakpoints.isExpanded(constraints.maxWidth);
-            final content = Column(
-              children: [
-                if (!expanded)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: LinearProgressIndicator(value: (_step + 1) / 3),
-                  ),
-                Expanded(
-                  child: ScreenBody(
-                    maxWidth: 720,
-                    children: [
-                      PageHeader(
-                        title: 'Novo inventário',
-                        subtitle: 'Complete as informações essenciais para iniciar a gestão.',
-                        actions: [
-                          TextButton.icon(
-                            onPressed: () => context.go('/meus-inventarios'),
-                            icon: const Icon(Icons.close),
-                            label: const Text('Cancelar'),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        'Etapa ${_step + 1} de 3',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                      Text(
-                        ['Dados do Espólio', 'Família', 'Primeiro Bem'][_step],
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      if (_step == 0) ...[
-                        const Text(
-                          'Inicie a estrutura de partilha com transparência e calma.',
-                        ),
-                        TextFormField(
-                          controller: _deceased,
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.next,
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(120),
-                          ],
-                          decoration: const InputDecoration(
-                            labelText: 'Nome do falecido',
-                          ),
-                          validator: AppValidators.name,
-                        ),
-                        TextFormField(
-                          controller: _cpf,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [AppInputFormatters.cpf],
-                          textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
-                            labelText: 'CPF do falecido',
-                            hintText: '000.000.000-00',
-                          ),
-                          validator: AppValidators.cpf,
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            final value = await showDatePicker(
-                              context: context,
-                              firstDate: DateTime(1900),
-                              lastDate: DateTime.now(),
-                              initialDate: _death,
-                            );
-                            if (value != null) setState(() => _death = value);
-                          },
-                          child: Text('Data do óbito: ${formatDate(_death)}'),
-                        ),
-                        DropdownButtonFormField<String>(
-                          initialValue: _regime,
-                          decoration: const InputDecoration(
-                            labelText: 'Regime de bens',
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'comunhao_parcial',
-                              child: Text('Comunhão parcial'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'comunhao_universal',
-                              child: Text('Comunhão universal'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'separacao_total',
-                              child: Text('Separação total'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'separacao_obrigatoria',
-                              child: Text('Separação obrigatória'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'uniao_estavel',
-                              child: Text('União estável'),
-                            ),
-                          ],
-                          onChanged: (value) =>
-                              setState(() => _regime = value!),
-                        ),
-                      ],
-                      if (_step == 1) ...[
-                        const Text(
-                          'Cadastre o primeiro participante. Outros poderão ser adicionados depois.',
-                        ),
-                        TextFormField(
-                          controller: _heir,
-                          textCapitalization: TextCapitalization.words,
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(120),
-                          ],
-                          decoration: const InputDecoration(
-                            labelText: 'Nome do familiar',
-                          ),
-                          validator: AppValidators.name,
-                        ),
-                        DropdownButtonFormField<String>(
-                          initialValue: _kinship,
-                          decoration: const InputDecoration(
-                            labelText: 'Parentesco',
-                          ),
-                          items: kinshipTypes.entries
-                              .map(
-                                (entry) => DropdownMenuItem(
-                                  value: entry.key,
-                                  child: Text(entry.value),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => _kinship = value!),
-                        ),
-                      ],
-                      if (_step == 2) ...[
-                        const Text(
-                          'Registre um ativo inicial para compor o acervo patrimonial.',
-                        ),
-                        TextFormField(
-                          controller: _asset,
-                          textCapitalization: TextCapitalization.sentences,
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(160),
-                          ],
-                          decoration: const InputDecoration(
-                            labelText: 'Descrição do bem',
-                          ),
-                          validator: AppValidators.requiredText,
-                        ),
-                        DropdownButtonFormField<String>(
-                          initialValue: _assetType,
-                          decoration: const InputDecoration(
-                            labelText: 'Categoria',
-                          ),
-                          items: assetTypes.entries
-                              .where(
-                                (entry) => entry.key != 'divida_financiamento',
-                              )
-                              .map(
-                                (entry) => DropdownMenuItem(
-                                  value: entry.key,
-                                  child: Text(entry.value),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) =>
-                              setState(() => _assetType = value!),
-                        ),
-                        TextFormField(
-                          controller: _value,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [AppInputFormatters.currency],
-                          decoration: const InputDecoration(
-                            labelText: 'Valor estimado',
-                            prefixText: r'R$ ',
-                          ),
-                          validator: AppValidators.positiveMoney,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final expanded = AppBreakpoints.isExpanded(constraints.maxWidth);
+          final content = Column(
+            children: [
+              if (!expanded)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                  child: Row(
-                    children: [
-                      if (_step > 0)
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => setState(() => _step--),
-                            child: const Text('Voltar'),
-                          ),
-                        ),
-                      if (_step > 0) const SizedBox(width: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: LinearProgressIndicator(value: (_step + 1) / 3),
+                ),
+              Expanded(
+                child: ScreenBody(
+                  maxWidth: 820,
+                  children: [
+                    const PageHeader(
+                      title: 'Novo inventário',
+                      subtitle: 'Complete as informações essenciais para iniciar a gestão.',
+                    ),
+                    Text(
+                      'Etapa ${_step + 1} de 3',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    Text(
+                      ['Dados do Espólio', 'Família', 'Bens'][_step],
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    _currentStep(),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                child: Row(
+                  children: [
+                    if (_step > 0)
                       Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
-                          onPressed: _busy ? null : _next,
-                          child: Text(
-                            _busy
-                                ? 'Salvando...'
-                                : _step == 2
-                                ? 'Concluir cadastro'
-                                : 'Salvar e avançar',
-                          ),
+                        child: OutlinedButton(
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() => _step--),
+                          child: const Text('Voltar'),
                         ),
                       ),
-                    ],
-                  ),
+                    if (_step > 0) const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: _busy ? null : _next,
+                        child: _busy
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                _step == 2
+                                    ? 'Concluir cadastro'
+                                    : 'Salvar e avançar',
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            );
-            if (!expanded) return content;
-            return Row(
-              children: [
-                SizedBox(width: 320, child: _stepSidebar(context)),
-                const VerticalDivider(width: 1, color: AppColors.border),
-                Expanded(child: content),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+          if (!expanded) return content;
+          return Row(
+            children: [
+              SizedBox(width: 320, child: _stepSidebar(context)),
+              const VerticalDivider(width: 1, color: AppColors.border),
+              Expanded(child: content),
+            ],
+          );
+        },
       ),
     ),
   );
+
+  Widget _currentStep() => switch (_step) {
+    0 => Form(
+      key: _estateFormKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Inicie a estrutura de partilha com transparência e calma.',
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          TextFormField(
+            controller: _deceased,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [LengthLimitingTextInputFormatter(120)],
+            decoration: const InputDecoration(labelText: 'Nome do falecido'),
+            validator: AppValidators.name,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
+            controller: _deceasedCpf,
+            keyboardType: TextInputType.number,
+            inputFormatters: [AppInputFormatters.cpf],
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'CPF do falecido',
+              hintText: '000.000.000-00',
+            ),
+            validator: AppValidators.cpf,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton(
+            onPressed: () async {
+              final value = await showDatePicker(
+                context: context,
+                firstDate: DateTime(1900),
+                lastDate: DateTime.now(),
+                initialDate: _death,
+              );
+              if (value != null) setState(() => _death = value);
+            },
+            child: Text('Data do óbito: ${formatDate(_death)}'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          DropdownButtonFormField<String>(
+            initialValue: _regime,
+            decoration: const InputDecoration(labelText: 'Regime de bens'),
+            items: const [
+              DropdownMenuItem(
+                value: 'comunhao_parcial',
+                child: Text('Comunhão parcial'),
+              ),
+              DropdownMenuItem(
+                value: 'comunhao_universal',
+                child: Text('Comunhão universal'),
+              ),
+              DropdownMenuItem(
+                value: 'separacao_total',
+                child: Text('Separação total'),
+              ),
+              DropdownMenuItem(
+                value: 'separacao_obrigatoria',
+                child: Text('Separação obrigatória'),
+              ),
+              DropdownMenuItem(
+                value: 'uniao_estavel',
+                child: Text('União estável'),
+              ),
+            ],
+            onChanged: (value) => setState(() => _regime = value!),
+          ),
+        ],
+      ),
+    ),
+    1 => Form(
+      key: _familyFormKey,
+      child: OnboardingFamilyStep(
+        inventorName: _inventorName,
+        inventorCpf: _inventorCpf,
+        family: _family,
+        onFamilyAdded: (member) => setState(() => _family.add(member)),
+        onFamilyRemoved: (index) => setState(() => _family.removeAt(index)),
+      ),
+    ),
+    _ => OnboardingAssetStep(
+      assets: _assets,
+      onAssetAdded: (asset) => setState(() => _assets.add(asset)),
+      onAssetRemoved: (index) => setState(() => _assets.removeAt(index)),
+    ),
+  };
 
   Widget _stepSidebar(BuildContext context) => ColoredBox(
     color: AppColors.neutral,
@@ -358,7 +335,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    ['Dados do espólio', 'Família', 'Primeiro bem'][index],
+                    ['Dados do espólio', 'Família', 'Bens'][index],
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: index == _step ? Colors.white : Colors.white60,
                     ),

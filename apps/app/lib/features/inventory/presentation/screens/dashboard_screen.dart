@@ -94,7 +94,7 @@ class _DashboardContent extends StatelessWidget {
               ),
             if (!readOnly)
               OutlinedButton.icon(
-                onPressed: () => context.go('/meus-inventarios'),
+                onPressed: () => context.go('/inventarios'),
                 icon: const Icon(LucideIcons.chevronLeft),
                 label: const Text('Meus inventários'),
               ),
