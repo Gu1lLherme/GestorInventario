@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:frontend/core/forms/input_rules.dart';
 import 'package:frontend/core/utils/formatters.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/core/widgets/adaptive_layout.dart';
@@ -44,7 +46,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       final inventory = await widget.repository.criarInventario({
         'nome_falecido': _deceased.text.trim(),
-        'cpf_falecido': _cpf.text.trim(),
+        'cpf_falecido': InputSanitizers.digits(_cpf.text),
         'data_obito': _death.toIso8601String().split('T').first,
         'regime_bens': _regime,
         'status_pagamento': true,
@@ -112,17 +114,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         TextFormField(
                           controller: _deceased,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(120),
+                          ],
                           decoration: const InputDecoration(
                             labelText: 'Nome do falecido',
                           ),
-                          validator: _required,
+                          validator: AppValidators.name,
                         ),
                         TextFormField(
                           controller: _cpf,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [AppInputFormatters.cpf],
+                          textInputAction: TextInputAction.done,
                           decoration: const InputDecoration(
                             labelText: 'CPF do falecido',
+                            hintText: '000.000.000-00',
                           ),
-                          validator: _required,
+                          validator: AppValidators.cpf,
                         ),
                         OutlinedButton(
                           onPressed: () async {
@@ -173,10 +184,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         TextFormField(
                           controller: _heir,
+                          textCapitalization: TextCapitalization.words,
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(120),
+                          ],
                           decoration: const InputDecoration(
                             labelText: 'Nome do familiar',
                           ),
-                          validator: _required,
+                          validator: AppValidators.name,
                         ),
                         DropdownButtonFormField<String>(
                           initialValue: _kinship,
@@ -201,10 +216,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         TextFormField(
                           controller: _asset,
+                          textCapitalization: TextCapitalization.sentences,
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(160),
+                          ],
                           decoration: const InputDecoration(
                             labelText: 'Descrição do bem',
                           ),
-                          validator: _required,
+                          validator: AppValidators.requiredText,
                         ),
                         DropdownButtonFormField<String>(
                           initialValue: _assetType,
@@ -230,19 +249,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
+                          inputFormatters: [AppInputFormatters.currency],
                           decoration: const InputDecoration(
                             labelText: 'Valor estimado',
                             prefixText: r'R$ ',
                           ),
-                          validator: (value) {
-                            try {
-                              return parseMoney(value ?? '') > 0
-                                  ? null
-                                  : 'Informe o valor.';
-                            } catch (_) {
-                              return 'Valor inválido.';
-                            }
-                          },
+                          validator: AppValidators.positiveMoney,
                         ),
                       ],
                     ],
@@ -360,7 +372,4 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
     ),
   );
-
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'Campo obrigatório.' : null;
 }

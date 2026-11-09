@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:frontend/core/forms/input_rules.dart';
 import 'package:frontend/core/utils/formatters.dart';
 import 'package:frontend/core/widgets/adaptive_layout.dart';
 import 'package:frontend/core/widgets/app_widgets.dart';
@@ -69,11 +71,7 @@ class _AssetFormState extends State<_AssetForm> {
     final item = widget.bem;
     _description = TextEditingController(text: item?.descricao);
     _identification = TextEditingController(text: item?.identificacao);
-    _value = TextEditingController(
-      text: item == null
-          ? ''
-          : item.valor.toStringAsFixed(2).replaceAll('.', ','),
-    );
+    _value = TextEditingController(text: formatCurrencyInput(item?.valor));
     _notes = TextEditingController(text: item?.observacoes);
     _nature = item?.natureza ?? 'ativo';
     _type = item?.tipo ?? 'imovel';
@@ -157,34 +155,28 @@ class _AssetFormState extends State<_AssetForm> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _description,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [LengthLimitingTextInputFormatter(160)],
             decoration: const InputDecoration(
               labelText: 'Nome de identificação',
             ),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Informe uma descrição.'
-                : null,
+            validator: AppValidators.requiredText,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _value,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [AppInputFormatters.currency],
             decoration: const InputDecoration(
               labelText: 'Valor estimado',
               prefixText: r'R$ ',
             ),
-            validator: (value) {
-              try {
-                return parseMoney(value ?? '') > 0
-                    ? null
-                    : 'Informe um valor maior que zero.';
-              } catch (_) {
-                return 'Valor inválido.';
-              }
-            },
+            validator: AppValidators.positiveMoney,
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _identification,
+            inputFormatters: [LengthLimitingTextInputFormatter(80)],
             decoration: const InputDecoration(
               labelText: 'Matrícula ou registro (opcional)',
             ),
@@ -193,6 +185,7 @@ class _AssetFormState extends State<_AssetForm> {
           TextField(
             controller: _notes,
             maxLines: 3,
+            inputFormatters: [LengthLimitingTextInputFormatter(1000)],
             decoration: const InputDecoration(labelText: 'Observações'),
           ),
           const SizedBox(height: 20),
@@ -250,10 +243,14 @@ class _HeirFormState extends State<_HeirForm> {
     super.initState();
     final item = widget.herdeiro;
     _name = TextEditingController(text: item?.nome);
-    _cpf = TextEditingController(text: item?.cpf);
+    _cpf = TextEditingController(text: formatCpfInput(item?.cpf));
     _email = TextEditingController(text: item?.email);
-    _phone = TextEditingController(text: item?.telefone);
-    _share = TextEditingController(text: item?.percentualPartilha.toString());
+    _phone = TextEditingController(text: formatPhoneInput(item?.telefone));
+    _share = TextEditingController(
+      text: item == null
+          ? ''
+          : item.percentualPartilha.toString().replaceAll('.', ','),
+    );
     _kinship = item?.parentesco ?? 'filho';
     _role = item?.papelEspolio ?? 'herdeiro';
   }
@@ -272,9 +269,15 @@ class _HeirFormState extends State<_HeirForm> {
     final values = {
       'inventario_id': widget.inventarioId,
       'nome': _name.text.trim(),
-      'cpf': _cpf.text.trim().isEmpty ? null : _cpf.text.trim(),
-      'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
-      'telefone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+      'cpf': _cpf.text.trim().isEmpty
+          ? null
+          : InputSanitizers.digits(_cpf.text),
+      'email': _email.text.trim().isEmpty
+          ? null
+          : InputSanitizers.email(_email.text),
+      'telefone': _phone.text.trim().isEmpty
+          ? null
+          : InputSanitizers.digits(_phone.text),
       'parentesco': _kinship,
       'papel_espolio': _role,
       'percentual_partilha':
@@ -309,15 +312,21 @@ class _HeirFormState extends State<_HeirForm> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _name,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [LengthLimitingTextInputFormatter(120)],
             decoration: const InputDecoration(labelText: 'Nome completo'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Informe o nome.'
-                : null,
+            validator: AppValidators.name,
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _cpf,
-            decoration: const InputDecoration(labelText: 'CPF'),
+            keyboardType: TextInputType.number,
+            inputFormatters: [AppInputFormatters.cpf],
+            decoration: const InputDecoration(
+              labelText: 'CPF',
+              hintText: '000.000.000-00',
+            ),
+            validator: AppValidators.optionalCpf,
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
@@ -351,25 +360,34 @@ class _HeirFormState extends State<_HeirForm> {
             onChanged: (value) => setState(() => _role = value!),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _share,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [AppInputFormatters.percentage],
             decoration: const InputDecoration(
               labelText: 'Percentual da partilha',
               suffixText: '%',
             ),
+            validator: AppValidators.percentage,
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
             decoration: const InputDecoration(labelText: 'E-mail'),
+            validator: AppValidators.optionalEmail,
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Telefone'),
+            inputFormatters: [AppInputFormatters.phone],
+            decoration: const InputDecoration(
+              labelText: 'Telefone',
+              hintText: '(00) 00000-0000',
+            ),
+            validator: AppValidators.optionalPhone,
           ),
           const SizedBox(height: 20),
           ElevatedButton(
@@ -473,25 +491,20 @@ class _TransactionFormState extends State<_TransactionForm> {
           TextFormField(
             controller: _value,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [AppInputFormatters.currency],
             decoration: const InputDecoration(
               labelText: 'Valor do lançamento',
               prefixText: r'R$ ',
             ),
-            validator: (value) {
-              try {
-                return parseMoney(value ?? '') > 0 ? null : 'Informe o valor.';
-              } catch (_) {
-                return 'Valor inválido.';
-              }
-            },
+            validator: AppValidators.positiveMoney,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _title,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [LengthLimitingTextInputFormatter(160)],
             decoration: const InputDecoration(labelText: 'Descrição'),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Informe uma descrição.'
-                : null,
+            validator: AppValidators.requiredText,
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
