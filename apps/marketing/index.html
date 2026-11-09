@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Inventário | Transparência e Prestação de Contas Familiar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif']
+                    },
+                    colors: {
+                        primary: '#0F172A',
+                        secondary: '#059669',
+                        tertiary: '#D97706',
+                        neutral: '#0A2540',
+                        danger: '#BE123C',
+                        background: '#F8FAFC'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        #topScrollBar {
+            transition: width 0.1s ease-out;
+        }
+
+        /* Posicionamento e flutuação contínua dos 2 Smartphones (Design V2) */
+        @keyframes floatPhoneBack {
+            0%, 100% {
+                transform: rotate(11deg) translate(48px, 10px);
+            }
+            50% {
+                transform: rotate(12deg) translate(52px, -4px);
+            }
+        }
+
+        @keyframes floatPhoneFront {
+            0%, 100% {
+                transform: rotate(-6deg) translate(-28px, 0px);
+            }
+            50% {
+                transform: rotate(-7deg) translate(-32px, -12px);
+            }
+        }
+
+        .phone-tilt-back {
+            animation: floatPhoneBack 6.5s ease-in-out infinite;
+            box-shadow: 20px 30px 60px -15px rgba(15, 23, 42, 0.22);
+        }
+
+        .phone-tilt-front {
+            animation: floatPhoneFront 6s ease-in-out infinite;
+            box-shadow: -15px 35px 65px -12px rgba(15, 23, 42, 0.28);
+        }
+
+        @media (max-width: 768px) {
+            @keyframes floatPhoneBack {
+                0%, 100% { transform: rotate(8deg) translate(28px, 10px) scale(0.9); }
+                50% { transform: rotate(9deg) translate(30px, 2px) scale(0.9); }
+            }
+            @keyframes floatPhoneFront {
+                0%, 100% { transform: rotate(-5deg) translate(-18px, 0px) scale(0.94); }
+                50% { transform: rotate(-6deg) translate(-20px, -8px) scale(0.94); }
+            }
+        }
+
+        /* Estados do Wizard de Scroll */
+        .wizard-node {
+            transition: all 0.35s ease;
+        }
+        .wizard-node.step-active {
+            background-color: #059669;
+            color: #FFFFFF;
+            border-color: #059669;
+            box-shadow: 0 0 0 6px rgba(5, 150, 105, 0.18);
+            transform: scale(1.08);
+        }
+        .wizard-card {
+            transition: all 0.35s ease;
+        }
+        .wizard-card.step-active {
+            border-color: #0F172A;
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.1);
+            transform: translateY(-3px);
+        }
+
+        .reveal-item {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: all 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal-item.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="bg-background text-primary font-sans antialiased selection:bg-secondary selection:text-white overflow-x-hidden">
+
+    <!-- Barra de Progresso no Topo -->
+    <div class="fixed top-0 left-0 w-full h-1 bg-slate-200 z-50">
+        <div id="topScrollBar" class="h-full bg-secondary w-0"></div>
+    </div>
+
+    <!-- Topbar / Navbar -->
+    <header class="sticky top-0 z-30 bg-background/85 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="assets/branding/logo_gestor_inventario.png" alt="Logo Gestor de Inventário" class="w-10 h-10 rounded-xl shadow-sm object-cover">
+                <span class="font-display font-bold text-xl tracking-tight text-primary">Gestor de Inventário</span>
+            </div>
+
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+                <a href="#como-funciona" class="hover:text-primary transition">Como Funciona</a>
+                <a href="#jornada-wizard" class="hover:text-primary transition">Passo a Passo</a>
+                <a href="#acesso-direto" class="hover:text-primary transition">Demonstração</a>
+            </nav>
+
+            <div class="flex items-center gap-3">
+                <a href="https://gestorinventario-two.vercel.app/auth" target="_blank" rel="noopener" class="hidden sm:inline-flex text-sm font-medium text-slate-600 hover:text-primary px-3 py-2 transition">
+                    Já tenho conta
+                </a>
+                <button onclick="openLeadModal('navbar')" class="bg-secondary hover:bg-emerald-700 text-white text-sm font-display font-semibold px-5 py-2.5 rounded-xl transition shadow-md shadow-emerald-600/20">
+                    Testar Gratuitamente
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO SECTION (Design V2: Esquerda Copy + 1º CTA | Direita 2 Smartphones Inclinados) -->
+    <section class="relative overflow-hidden pt-12 pb-20 md:py-24">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            <!-- LADO ESQUERDO: Copy Limpa (Sem Pílula) + 1º CTA -->
+            <div class="lg:col-span-6 flex flex-col items-start text-left z-10">
+                <h1 class="font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-primary leading-[1.12] tracking-tight mb-6">
+                    Organize o espólio e preste contas à família <span class="text-secondary">sem planilhas confusas.</span>
+                </h1>
+
+                <p class="text-lg text-slate-600 leading-relaxed mb-8 max-w-xl">
+                    Centralize bens, dívidas, aluguéis e despesas de manutenção do inventário em 3 cliques. Gere um link exclusivo de leitura para que todos os herdeiros acompanhem o patrimônio em tempo real e sem atritos.
+                </p>
+
+                <!-- 1º CTA -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto">
+                    <button onclick="openLeadModal('hero_primary')" class="bg-secondary hover:bg-emerald-700 text-white font-display font-bold px-8 py-4 rounded-xl shadow-lg shadow-emerald-900/15 transition flex items-center justify-center gap-3 text-base">
+                        <span>Testar Demonstração Agora</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </button>
+
+                    <a href="https://gestorinventario-two.vercel.app/auth" target="_blank" rel="noopener" class="px-6 py-4 rounded-xl font-medium border border-slate-300 bg-white text-primary hover:bg-slate-50 transition flex items-center justify-center gap-2 text-sm">
+                        <span>Ir direto para o App</span>
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                    </a>
+                </div>
+
+                <!-- Micro-provas de valor -->
+                <div class="mt-10 pt-6 border-t border-slate-200/80 grid grid-cols-3 gap-6 w-full max-w-lg text-xs text-slate-500">
+                    <div>
+                        <span class="block font-display font-bold text-primary text-sm">Zero Atrito</span>
+                        Herdeiros acessam sem criar senha
+                    </div>
+                    <div>
+                        <span class="block font-display font-bold text-primary text-sm">Livro-Caixa</span>
+                        Entradas e saídas por bem
+                    </div>
+                    <div>
+                        <span class="block font-display font-bold text-primary text-sm">100% Web/PWA</span>
+                        Funciona direto no celular
+                    </div>
+                </div>
+            </div>
+
+            <!-- LADO DIREITO: 2 Smartphones Inclinados (Design V2) -->
+            <div class="lg:col-span-6 relative h-[540px] flex items-center justify-center">
+                <div class="absolute w-96 h-96 bg-slate-200/70 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- SMARTPHONE 2 (Atrás / Inclinado à Direita): Visão Read-Only do Herdeiro -->
+                <div class="phone-tilt-back w-[270px] h-[500px] bg-white rounded-[36px] border-[7px] border-slate-700 overflow-hidden flex flex-col select-none">
+                    <div class="bg-neutral px-4 py-3 text-white flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-secondary"></span>
+                            <span class="text-[11px] font-semibold tracking-wide">Modo Auditoria Familiar</span>
+                        </div>
+                        <span class="text-[10px] bg-white/10 px-2 py-0.5 rounded-full">Somente Leitura</span>
+                    </div>
+
+                    <div class="p-4 bg-background flex-1 flex flex-col gap-3">
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200">
+                            <span class="text-[11px] text-slate-500">Espólio de Josué Souza</span>
+                            <div class="font-display font-bold text-lg text-primary tabular-nums mt-0.5">R$ 420.000,00</div>
+                            <div class="mt-2 space-y-1.5">
+                                <div class="flex justify-between text-[10px]">
+                                    <span class="text-slate-600">Meação Viúva (50%)</span>
+                                    <span class="font-semibold tabular-nums">R$ 210.000</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="w-1/2 h-full bg-neutral"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] pt-1">
+                                    <span class="text-slate-600">Sua Quota Herdeiro (25%)</span>
+                                    <span class="font-semibold text-secondary tabular-nums">R$ 105.000</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="w-1/4 h-full bg-secondary"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex-1">
+                            <span class="text-[11px] font-semibold text-primary block mb-2.5">Últimas Movimentações</span>
+                            <div class="space-y-2.5 text-[11px]">
+                                <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                                    <div>
+                                        <p class="font-medium text-primary">Aluguel Casa Centro</p>
+                                        <p class="text-[10px] text-slate-400">Comprovante anexado</p>
+                                    </div>
+                                    <span class="font-display font-bold text-secondary tabular-nums">+ R$ 2.500</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <p class="font-medium text-primary">Reparo Hidráulico</p>
+                                        <p class="text-[10px] text-slate-400">Nota fiscal verificada</p>
+                                    </div>
+                                    <span class="font-display font-bold text-danger tabular-nums">- R$ 600</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SMARTPHONE 1 (Frente / Inclinado à Esquerda): Visão do Inventariante -->
+                <div class="phone-tilt-front z-20 w-[285px] h-[520px] bg-white rounded-[38px] border-[8px] border-primary overflow-hidden flex flex-col select-none">
+                    <div class="px-5 pt-5 pb-3 bg-white border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Visão do Inventariante</span>
+                            <h4 class="font-display font-bold text-sm text-primary">Espólio de Josué Souza</h4>
+                        </div>
+                        <span class="bg-emerald-50 text-secondary text-[10px] font-bold px-2.5 py-1 rounded-full">Ativo</span>
+                    </div>
+
+                    <div class="p-4 bg-background flex-1 flex flex-col gap-3.5">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <span class="text-xs text-slate-500">Patrimônio Líquido Estimado</span>
+                            <div class="font-display font-extrabold text-2xl text-primary tabular-nums mt-1">
+                                R$ 420.000,00
+                            </div>
+                            <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs">
+                                <div>
+                                    <span class="text-slate-400 block text-[10px]">Total de Bens</span>
+                                    <span class="font-display font-bold text-secondary tabular-nums">R$ 450.000</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-slate-400 block text-[10px]">Dívidas / Passivo</span>
+                                    <span class="font-display font-bold text-danger tabular-nums">- R$ 30.000</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] font-semibold text-primary block">Caixa do Espólio (Mês)</span>
+                                <span class="text-[10px] text-slate-500">Casa Centro + Despesas</span>
+                            </div>
+                            <span class="font-display font-bold text-sm text-secondary bg-emerald-50 px-2.5 py-1 rounded-lg tabular-nums">
+                                + R$ 1.900,00
+                            </span>
+                        </div>
+
+                        <div class="mt-auto space-y-2">
+                            <button onclick="openLeadModal('mockup_phone')" class="w-full bg-secondary hover:bg-emerald-700 text-white text-xs font-semibold py-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                                <span>+ Lançar Receita ou Despesa</span>
+                            </button>
+                            <button onclick="openLeadModal('mockup_share')" class="w-full bg-white border border-slate-200 text-primary text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-50 transition">
+                                <span class="w-2 h-2 rounded-full bg-tertiary"></span>
+                                <span>Copiar Link de Auditoria Familiar</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO COMO FUNCIONA (Cards V2 com ícone verde claro em 'Cadastre o Acervo') -->
+    <section id="como-funciona" class="py-20 bg-white border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="max-w-2xl mx-auto text-center mb-16 reveal-item">
+                <h2 class="font-display text-3xl font-bold text-primary mb-4">Simples para quem administra. Claro para quem herda.</h2>
+                <p class="text-slate-600">Construído para substituir grupos de WhatsApp caóticos e planilhas que ninguém confia.</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 reveal-item">
+                <!-- Card 1 com ícone verde claro -->
+                <div class="p-8 rounded-2xl bg-background border border-slate-200">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 font-display font-bold flex items-center justify-center mb-5 border border-emerald-200">
+                        1
+                    </div>
+                    <h3 class="font-display font-bold text-lg text-primary mb-2">Cadastre o Acervo</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">Adicione imóveis, veículos, contas e eventuais dívidas deixadas pelo falecido em um painel limpo e organizado.</p>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="p-8 rounded-2xl bg-background border border-slate-200">
+                    <div class="w-11 h-11 rounded-xl bg-slate-200 text-primary font-display font-bold flex items-center justify-center mb-5">
+                        2
+                    </div>
+                    <h3 class="font-display font-bold text-lg text-primary mb-2">Registre o Caixa em 3 Cliques</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">Recebeu aluguel de um imóvel do espólio ou pagou IPTU e manutenção? Lance no livro-caixa vinculado ao bem.</p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="p-8 rounded-2xl bg-background border border-slate-200">
+                    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 font-display font-bold flex items-center justify-center mb-5 border border-amber-200">
+                        3
+                    </div>
+                    <h3 class="font-display font-bold text-lg text-primary mb-2">Compartilhe o Token</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">Envie o link Read-Only no WhatsApp da família. Os herdeiros visualizam tudo com transparência, sem poder alterar nem excluir dados.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO WIZARD DE PROGRESSÃO NO SCROLL (Sem pílulas no topo) -->
+    <section id="jornada-wizard" class="py-20 bg-background border-y border-slate-200 relative">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="max-w-2xl mx-auto text-center mb-16 reveal-item">
+                <h2 class="font-display text-3xl font-bold text-primary mb-3">
+                    Acompanhe como o seu inventário fica organizado em minutos
+                </h2>
+                <p class="text-slate-600">Role a tela para percorrer as etapas do método que elimina conflitos familiares.</p>
+            </div>
+
+            <div id="wizardContainer" class="relative pl-8 sm:pl-12">
+                <div class="absolute left-3.5 sm:left-5 top-4 bottom-4 w-1 bg-slate-200 rounded-full"></div>
+                <div id="wizardProgressLine" class="absolute left-3.5 sm:left-5 top-4 w-1 bg-secondary rounded-full transition-all duration-150" style="height: 0%;"></div>
+
+                <div class="space-y-10">
+                    <div class="wizard-step relative" data-step="1">
+                        <div class="wizard-node absolute -left-8 sm:-left-12 top-6 w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-700 font-display font-bold flex items-center justify-center z-10">
+                            1
+                        </div>
+                        <div class="wizard-card p-7 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <h3 class="font-display font-bold text-lg text-primary mb-2">Levantamento de Bens e Dívidas</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                O sistema consolida automaticamente o Patrimônio Líquido descontando obrigações e financiamentos do valor total dos bens.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="wizard-step relative" data-step="2">
+                        <div class="wizard-node absolute -left-8 sm:-left-12 top-6 w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-white border-2 border-slate-300 text-primary font-display font-bold flex items-center justify-center z-10">
+                            2
+                        </div>
+                        <div class="wizard-card p-7 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <h3 class="font-display font-bold text-lg text-primary mb-2">Definição de Herdeiros e Quinhões</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Cadastre o cônjuge meeiro e os herdeiros necessários para visualizar a proporção de cada membro sobre o espólio.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="wizard-step relative" data-step="3">
+                        <div class="wizard-node absolute -left-8 sm:-left-12 top-6 w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-white border-2 border-slate-300 text-primary font-display font-bold flex items-center justify-center z-10">
+                            3
+                        </div>
+                        <div class="wizard-card p-7 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <h3 class="font-display font-bold text-lg text-primary mb-2">Prestação de Contas em Tempo Real</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Cada despesa de manutenção ou receita de aluguel fica registrada com data, valor e vínculo direto ao bem correspondente.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2º CTA -->
+            <div class="mt-14 text-center reveal-item">
+                <button onclick="openLeadModal('section_steps')" class="bg-secondary hover:bg-emerald-700 text-white font-display font-bold px-8 py-4 rounded-xl shadow-md transition">
+                    Criar Meu Primeiro Inventário Grátis
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO DE CAPTAÇÃO EMBUTIDA + LINK COM MÁSCARA (Design V2 em #0A2540) -->
+    <section id="acesso-direto" class="py-20">
+        <div class="max-w-5xl mx-auto px-6 reveal-item">
+            <div class="bg-neutral rounded-3xl p-8 md:p-12 text-white grid md:grid-cols-12 gap-10 items-center shadow-xl">
+                
+                <div class="md:col-span-7 space-y-4">
+                    <h2 class="font-display text-3xl font-bold leading-tight">
+                        Experimente o Gestor de Inventário agora mesmo.
+                    </h2>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        Preencha seus dados ao lado para liberar seu acesso imediato à plataforma e organizar a prestação de contas sucessória.
+                    </p>
+                    <div class="pt-3">
+                        <!-- 3º CTA: Link Mascarado com o nome "Gestor de Inventário" -->
+                        <p class="text-sm text-slate-300">
+                            Prefere pular o cadastro de lead? Acessar direto em 
+                            <a href="https://gestorinventario-two.vercel.app/auth" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-display font-bold underline underline-offset-4">
+                                <span>Gestor de Inventário</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                            </a>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 4º CTA: Formulário Inline -->
+                <div class="md:col-span-5 bg-white text-primary p-6 rounded-2xl shadow-lg">
+                    <h3 class="font-display font-bold text-lg mb-4">Liberar Acesso à Demo</h3>
+                    <form onsubmit="handleLeadSubmit(event, 'inline_form')" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Seu Nome</label>
+                            <input type="text" name="nome" required placeholder="Ex: Jeff Souza" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-secondary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Seu Melhor E-mail</label>
+                            <input type="email" name="email" required placeholder="voce@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-secondary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp (Opcional)</label>
+                            <input type="tel" name="whatsapp" placeholder="(79) 99999-9999" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-secondary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Seu Perfil</label>
+                            <select name="perfil" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-secondary outline-none">
+                                <option value="inventariante">Sou Inventariante / Familiar</option>
+                                <option value="advogado">Sou Advogado(a) / Escritório</option>
+                                <option value="herdeiro">Sou Herdeiro(a)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-secondary hover:bg-emerald-700 text-white font-display font-bold py-3.5 rounded-xl shadow-md transition text-sm">
+                            Entrar na Demonstração
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-slate-200 py-10 text-center text-xs text-slate-500 bg-white">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p>© 2026 Gestor de Inventário. Todos os direitos reservados.</p>
+            <p>Um produto desenvolvido e mantido por <a href="deepcode.html" class="font-bold text-primary hover:underline">DeepCode Venture Builder</a>.</p>
+        </div>
+    </footer>
+
+    <!-- BOTÃO FLUTUANTE DO WHATSAPP + BALÃO DE FALA AO LADO -->
+    <div class="fixed bottom-6 right-6 z-40 flex items-center gap-3.5 group">
+        <a href="https://wa.me/5579999999999?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20Gestor%20de%20Invent%C3%A1rio." target="_blank" rel="noopener" class="relative bg-white text-primary px-4 py-2.5 rounded-2xl shadow-xl border border-slate-200 text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 hover:border-secondary hover:-translate-x-1 transition-all">
+            <span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
+            <span>Dúvida? Fale conosco -&gt;</span>
+            <span class="absolute -right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white border-t border-r border-slate-200 rotate-45"></span>
+        </a>
+
+        <a href="https://wa.me/5579999999999?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20Gestor%20de%20Invent%C3%A1rio." target="_blank" rel="noopener" aria-label="Falar no WhatsApp" class="relative w-14 h-14 bg-secondary hover:bg-emerald-700 text-white rounded-full shadow-2xl shadow-emerald-600/35 flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+            <svg class="w-7 h-7 fill-current relative z-10" viewBox="0 0 24 24">
+                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+            </svg>
+        </a>
+    </div>
+
+    <!-- MODAL LEAD-GATE -->
+    <div id="leadModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md p-8 rounded-2xl shadow-2xl relative border border-slate-100">
+            <button onclick="closeLeadModal()" class="absolute top-4 right-4 text-slate-400 hover:text-primary">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+
+            <img src="assets/branding/logo_gestor_inventario.png" alt="Logo Gestor de Inventário" class="w-11 h-11 rounded-xl shadow-sm object-cover mb-4">
+
+            <h3 class="font-display text-2xl font-bold text-primary mb-1">Acessar Demonstração</h3>
+            <p class="text-slate-600 mb-6 text-sm">Informe seu nome e e-mail para abrirmos o aplicativo interativo.</p>
+
+            <form onsubmit="handleLeadSubmit(event, 'modal_form')" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-primary mb-1">Nome Completo *</label>
+                    <input type="text" name="nome" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-secondary outline-none" placeholder="Ex: Jeff Souza">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-primary mb-1">E-mail *</label>
+                    <input type="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-secondary outline-none" placeholder="jeff@email.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-primary mb-1">WhatsApp</label>
+                    <input type="tel" name="whatsapp" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-secondary outline-none" placeholder="(79) 99999-9999">
+                </div>
+                <button type="submit" class="w-full bg-secondary hover:bg-emerald-700 text-white font-display font-bold py-3.5 rounded-xl shadow-lg transition">
+                    Ir para o App Agora →
+                </button>
+            </form>
+
+            <div class="mt-4 text-center">
+                <a href="https://gestorinventario-two.vercel.app/auth" class="text-xs text-slate-400 hover:text-primary underline">
+                    Já cadastrei meu e-mail antes, acessar Gestor de Inventário
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'SUA_SUPABASE_URL_AQUI';
+        const SUPABASE_ANON_KEY = 'SUA_SUPABASE_ANON_KEY_AQUI';
+        const DEMO_URL = 'https://gestorinventario-two.vercel.app/auth';
+        let currentOriginCTA = 'hero_primary';
+
+        function openLeadModal(source) {
+            currentOriginCTA = source || 'modal';
+            const modal = document.getElementById('leadModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeLeadModal() {
+            const modal = document.getElementById('leadModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleLeadSubmit(event, origin) {
+            event.preventDefault();
+            const form = event.target;
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Liberando acesso...';
+
+            const formData = new FormData(form);
+            const payload = {
+                nome: (formData.get('nome') || '').trim(),
+                email: (formData.get('email') || '').trim().toLowerCase(),
+                whatsapp: (formData.get('whatsapp') || '').trim(),
+                perfil: formData.get('perfil') || 'inventariante',
+                origem_cta: origin || currentOriginCTA,
+                produto: 'gestor_inventario'
+            };
+
+            try {
+                const leadsSalvos = JSON.parse(localStorage.getItem('deepcode_leads') || '[]');
+                leadsSalvos.push({ ...payload, created_at: new Date().toISOString() });
+                localStorage.setItem('deepcode_leads', JSON.stringify(leadsSalvos));
+
+                if (SUPABASE_URL && !SUPABASE_URL.includes('SUA_SUPABASE_URL')) {
+                    await fetch(`${SUPABASE_URL}/rest/v1/leads`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'apikey': SUPABASE_ANON_KEY,
+                            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                            'Prefer': 'return=minimal'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                }
+            } catch (err) {
+                console.warn('Fallback acionado:', err);
+            } finally {
+                const targetUrl = new URL(DEMO_URL);
+                if (payload.email) targetUrl.searchParams.set('email', payload.email);
+                window.location.href = targetUrl.toString();
+            }
+        }
+
+        // Controle do Wizard de Progressão no Scroll
+        const wizardContainer = document.getElementById('wizardContainer');
+        const wizardProgressLine = document.getElementById('wizardProgressLine');
+        const wizardSteps = document.querySelectorAll('.wizard-step');
+        const topScrollBar = document.getElementById('topScrollBar');
+
+        function updateScrollAnimations() {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            topScrollBar.style.width = `${docHeight > 0 ? (scrollTop / docHeight) * 100 : 0}%`;
+
+            if (wizardContainer) {
+                const rect = wizardContainer.getBoundingClientRect();
+                const triggerPoint = window.innerHeight * 0.65;
+                const progressRatio = Math.max(0, Math.min(1, (triggerPoint - rect.top) / rect.height));
+                wizardProgressLine.style.height = `${progressRatio * 100}%`;
+
+                wizardSteps.forEach((step) => {
+                    const isPassed = step.getBoundingClientRect().top < triggerPoint;
+                    step.querySelector('.wizard-node').classList.toggle('step-active', isPassed);
+                    step.querySelector('.wizard-card').classList.toggle('step-active', isPassed);
+                });
+            }
+
+            document.querySelectorAll('.reveal-item').forEach((el) => {
+                if (el.getBoundingClientRect().top < window.innerHeight * 0.88) {
+                    el.classList.add('active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', updateScrollAnimations, { passive: true });
+        window.addEventListener('load', updateScrollAnimations);
+    </script>
+</body>
+</html>

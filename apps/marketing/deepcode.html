@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepCode | Venture Builder & Software House</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif']
+                    },
+                    colors: {
+                        secondary: '#059669'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes floatCard {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .float-continuous {
+            animation: floatCard 6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-300 font-sans antialiased selection:bg-secondary selection:text-white overflow-x-hidden">
+
+    <!-- Navbar -->
+    <header class="border-b border-slate-800/80 sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+            <div class="font-display font-extrabold text-2xl text-white tracking-tight">
+                Deep<span class="text-emerald-400">Code</span><span class="text-secondary">.</span>
+            </div>
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
+                <a href="#produtos" class="hover:text-emerald-400 transition">Produtos Próprios</a>
+                <a href="#metodologia" class="hover:text-emerald-400 transition">Ciclo de Engenharia</a>
+                <a href="#contato" class="hover:text-emerald-400 transition">Contato</a>
+            </nav>
+            <a href="https://wa.me/5579999999999?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20DeepCode." target="_blank" rel="noopener" class="bg-secondary hover:bg-emerald-600 text-white text-sm font-display font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-600/25 transition">
+                Falar com Engenharia
+            </a>
+        </div>
+    </header>
+
+    <!-- Hero Institucional -->
+    <section class="relative max-w-5xl mx-auto px-6 py-24 text-center">
+        <div class="absolute inset-0 -z-10 flex justify-center items-center pointer-events-none">
+            <div class="w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-6">
+            Venture Builder & Software Studio
+        </div>
+        <h1 class="font-display text-4xl sm:text-6xl font-extrabold text-white leading-tight mb-6">
+            Construímos softwares que <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">simplificam decisões críticas.</span>
+        </h1>
+        <p class="text-lg text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+            A DeepCode projeta, desenvolve e escala produtos digitais proprietários em LegalTech, FinTech, Automação com IA e Segurança Pessoal.
+        </p>
+        <div class="flex flex-col sm:flex-row justify-center gap-4">
+            <a href="#produtos" class="bg-secondary hover:bg-emerald-600 text-white font-display font-bold px-8 py-4 rounded-xl shadow-xl shadow-emerald-600/25 transition">
+                Explorar Nossos Produtos
+            </a>
+            <a href="https://gestorinventario-two.vercel.app/auth" target="_blank" rel="noopener" class="border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 font-display font-semibold px-8 py-4 rounded-xl transition">
+                Acessar Gestor de Inventário →
+            </a>
+        </div>
+    </section>
+
+    <!-- Portfólio de Produtos (Ecossistema DeepCode) -->
+    <section id="produtos" class="max-w-7xl mx-auto px-6 py-16">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-12">
+            <div>
+                <span class="text-xs font-semibold uppercase tracking-widest text-emerald-400">Ecossistema Proprietário</span>
+                <h2 class="font-display text-3xl font-bold text-white mt-1">Produtos desenvolvidos pela DeepCode</h2>
+            </div>
+            <p class="text-sm text-slate-400 mt-2 md:mt-0">Soluções SaaS e PWAs focados em usabilidade imediata.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- Produto 1: Gestor de Inventário -->
+            <div class="float-continuous bg-slate-900/90 border border-slate-800 rounded-3xl p-8 flex flex-col justify-between hover:border-emerald-500/60 shadow-2xl transition">
+                <div>
+                    <div class="flex items-center justify-between mb-6">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            LegalTech / FinTech B2P
+                        </span>
+                        <span class="text-xs text-emerald-400 font-medium">● Em Produção</span>
+                    </div>
+                    <h3 class="font-display text-2xl font-bold text-white mb-3">Gestor de Inventário</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed mb-6">
+                        Plataforma PWA para inventariantes organizarem o acervo patrimonial, controlarem o livro-caixa do espólio e compartilharem um painel Read-Only auditável com os herdeiros via token único.
+                    </p>
+                    <div class="flex flex-wrap gap-2 mb-8">
+                        <span class="px-2.5 py-1 bg-slate-800 text-xs rounded-lg text-slate-300">Flutter Web PWA</span>
+                        <span class="px-2.5 py-1 bg-slate-800 text-xs rounded-lg text-slate-300">Supabase RLS</span>
+                        <span class="px-2.5 py-1 bg-slate-800 text-xs rounded-lg text-slate-300">Clean Architecture</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 pt-4 border-t border-slate-800">
+                    <a href="index-gestor.html" class="bg-secondary hover:bg-emerald-600 text-white font-display font-bold text-xs px-5 py-3 rounded-xl shadow-lg shadow-emerald-600/20 transition">
+                        Ver Landing Page do Produto
+                    </a>
+                    <!-- Link Mascarado -->
+                    <a href="https://gestorinventario-two.vercel.app/auth" target="_blank" rel="noopener" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-4">
+                        Abrir Gestor de Inventário ↗
+                    </a>
+                </div>
+            </div>
+
+            <!-- Produto 2: Senttynel -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-8 flex flex-col justify-between hover:border-emerald-500/40 shadow-2xl transition">
+                <div>
+                    <div class="flex items-center justify-between mb-6">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            SafetyTech & IA
+                        </span>
+                        <span class="text-xs text-slate-400">Roadmap Ativo</span>
+                    </div>
+                    <h3 class="font-display text-2xl font-bold text-white mb-3">Senttynel</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed mb-6">
+                        Aplicação inteligente de segurança pessoal, monitoramento preventivo e resposta rápida baseada em geolocalização e automação de alertas críticos.
+                    </p>
+                    <div class="flex flex-wrap gap-2 mb-8">
+                        <span class="px-2.5 py-1 bg-slate-800 text-xs rounded-lg text-slate-300">Mobile Multiplataforma</span>
+                        <span class="px-2.5 py-1 bg-slate-800 text-xs rounded-lg text-slate-300">Geolocalização</span>
+                        <span class="px-2.5 py-1 bg-slate-800 text-xs rounded-lg text-slate-300">Automação IA</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4 pt-4 border-t border-slate-800">
+                    <a href="https://wa.me/5579999999999?text=Ol%C3%A1!%20Quero%20conhecer%20o%20projeto%20Senttynel." target="_blank" rel="noopener" class="bg-secondary hover:bg-emerald-600 text-white font-display font-bold text-xs px-5 py-3 rounded-xl transition">
+                        Solicitar Apresentação Executiva →
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer id="contato" class="border-t border-slate-800 mt-16 py-16">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div>
+                <div class="font-display font-extrabold text-xl text-white">
+                    Deep<span class="text-emerald-400">Code</span>.
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Aracaju, SE • Engenharia de Software, SaaS e Automação Inteligente.</p>
+            </div>
+            <div class="text-xs text-slate-500">
+                © 2026 DeepCode Tecnologia. Todos os direitos reservados.
+            </div>
+        </div>
+    </footer>
+
+    <!-- BOTÃO FLUTUANTE DO WHATSAPP + BALÃO DE FALA AO LADO -->
+    <div class="fixed bottom-6 right-6 z-40 flex items-center gap-3.5 group">
+        <a href="https://wa.me/5579999999999?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20equipe%20da%20DeepCode." target="_blank" rel="noopener" class="relative bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl border border-emerald-500/40 text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 hover:border-secondary hover:-translate-x-1 transition-all">
+            <span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
+            <span>Dúvida? Fale conosco -&gt;</span>
+            <span class="absolute -right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-slate-900 border-t border-r border-emerald-500/40 rotate-45"></span>
+        </a>
+
+        <a href="https://wa.me/5579999999999?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20equipe%20da%20DeepCode." target="_blank" rel="noopener" aria-label="Falar no WhatsApp" class="relative w-14 h-14 bg-secondary hover:bg-emerald-600 text-white rounded-full shadow-2xl shadow-emerald-600/40 flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+            <span class="absolute inset-0 rounded-full bg-secondary animate-ping opacity-25"></span>
+            <svg class="w-7 h-7 fill-current relative z-10" viewBox="0 0 24 24">
+                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+            </svg>
+        </a>
+    </div>
+
+</body>
+</html>

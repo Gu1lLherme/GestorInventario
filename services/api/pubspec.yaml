@@ -1,0 +1,17 @@
+name: gestor_inventario_api
+description: API Dart para integrações e regras sensíveis do Gestor de Inventário.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  gestor_inventario_domain:
+    path: ../../packages/domain
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

@@ -1,4 +1,30 @@
-# Documentação e referências locais de design
-/docs/
-/.docs/
+# Segredos e ambientes locais
+.env
+.env.*
+!.env.example
+
+# Dart e Flutter
+**/.dart_tool/
+**/.flutter-plugins-dependencies
+**/.packages
+**/build/
+**/coverage/
 /.flutter-sdk/
+
+# IDEs e ferramentas locais
+/.vscode/
+**/.idea/
+**/*.iml
+**/.Codex/
+**/.codeartsdoer/
+**/skills-lock.json
+/backend/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Referências de design locais; o plano arquitetural é versionado.
+/docs/*
+!/docs/RefatoraçãoEstrutura.md
+/.docs/
