@@ -52,6 +52,7 @@ void main() {
         ),
       );
       expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
       expect(find.text('Meus inventários'), findsNothing);
     }
   });
@@ -70,6 +71,7 @@ void main() {
       ),
     );
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(AppBar), findsNothing);
     expect(find.text('Meus inventários'), findsOneWidget);
   });
 

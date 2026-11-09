@@ -72,35 +72,14 @@ class _AdaptiveInventoryShellState extends State<AdaptiveInventoryShell> {
         Expanded(
           child: Column(
             children: [
-              GlassSurface(
-                border: const Border(
-                  bottom: BorderSide(color: AppColors.border),
-                ),
-                child: SizedBox(
-                  height: 72,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            widget.title,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        ),
-                        if (widget.onAccountPressed != null)
-                          IconButton(
-                            tooltip: 'Inventários',
-                            onPressed: widget.onAccountPressed,
-                            icon: const Icon(LucideIcons.user),
-                          ),
-                      ],
-                    ),
-                  ),
+              if (widget.topBanner != null) widget.topBanner!,
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  label: widget.title,
+                  child: _animatedBody(context),
                 ),
               ),
-              if (widget.topBanner != null) widget.topBanner!,
-              Expanded(child: _animatedBody(context)),
             ],
           ),
         ),
@@ -109,23 +88,20 @@ class _AdaptiveInventoryShellState extends State<AdaptiveInventoryShell> {
   );
 
   Widget _buildCompact(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.title),
-      flexibleSpace: const GlassSurface(child: SizedBox.expand()),
-      actions: [
-        if (widget.onAccountPressed != null)
-          IconButton(
-            tooltip: 'Inventários',
-            onPressed: widget.onAccountPressed,
-            icon: const Icon(LucideIcons.user),
+    body: SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          if (widget.topBanner != null) widget.topBanner!,
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: widget.title,
+              child: _animatedBody(context),
+            ),
           ),
-      ],
-    ),
-    body: Column(
-      children: [
-        if (widget.topBanner != null) widget.topBanner!,
-        Expanded(child: _animatedBody(context)),
-      ],
+        ],
+      ),
     ),
     bottomNavigationBar: GlassSurface(
       border: const Border(top: BorderSide(color: AppColors.border)),

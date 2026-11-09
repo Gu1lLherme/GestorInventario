@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/core/widgets/app_widgets.dart';
 import 'package:frontend/features/auth/access_screens.dart';
 import 'package:frontend/features/inventories/inventory_list_screen.dart';
 import 'package:frontend/features/inventory/inventory_screens.dart';
@@ -143,11 +144,19 @@ class _InvalidTokenScreen extends StatelessWidget {
   const _InvalidTokenScreen();
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Auditoria familiar')),
-    body: const Center(
-      child: Padding(
-        padding: EdgeInsets.all(24),
-        child: Text('O link não contém um token de auditoria válido.'),
+    body: const SafeArea(
+      child: ScreenBody(
+        maxWidth: 720,
+        children: [
+          PageHeader(
+            title: 'Auditoria familiar',
+            subtitle: 'Não foi possível validar o acesso compartilhado.',
+          ),
+          EmptyState(
+            title: 'Link inválido',
+            message: 'O link não contém um token de auditoria válido.',
+          ),
+        ],
       ),
     ),
   );
