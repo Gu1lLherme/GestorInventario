@@ -5,18 +5,21 @@ import 'package:gestor_inventario_app/core/utils/formatters.dart';
 import 'package:gestor_inventario_app/core/widgets/adaptive_layout.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
 import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
+import 'package:gestor_inventario_domain/gestor_inventario_domain.dart';
 
 Future<bool?> showTransactionForm(
   BuildContext context, {
   required InventarioRepository repository,
   required String inventarioId,
   required String bemId,
+  required AcessoPlano access,
 }) => showAdaptiveModal<bool>(
   context: context,
   builder: (_) => _TransactionForm(
     repository: repository,
     inventarioId: inventarioId,
     bemId: bemId,
+    access: access,
   ),
 );
 
@@ -25,10 +28,12 @@ class _TransactionForm extends StatefulWidget {
     required this.repository,
     required this.inventarioId,
     required this.bemId,
+    required this.access,
   });
   final InventarioRepository repository;
   final String inventarioId;
   final String bemId;
+  final AcessoPlano access;
 
   @override
   State<_TransactionForm> createState() => _TransactionFormState();
@@ -42,6 +47,16 @@ class _TransactionFormState extends State<_TransactionForm> {
   String _category = 'aluguel';
   DateTime _date = DateTime.now();
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.access.podeAdicionarEntrada &&
+        widget.access.podeAdicionarSaida) {
+      _kind = 'despesa';
+      _category = 'outros';
+    }
+  }
 
   @override
   void dispose() {
@@ -86,13 +101,29 @@ class _TransactionFormState extends State<_TransactionForm> {
           const Text('Adicione receitas ou despesas ao espólio.'),
           const SizedBox(height: 18),
           SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'receita', label: Text('+ Receita')),
-              ButtonSegment(value: 'despesa', label: Text('- Despesa')),
+            segments: [
+              ButtonSegment(
+                value: 'receita',
+                enabled: widget.access.podeAdicionarEntrada,
+                label: const Text('+ Receita'),
+              ),
+              ButtonSegment(
+                value: 'despesa',
+                enabled: widget.access.podeAdicionarSaida,
+                label: const Text('- Despesa'),
+              ),
             ],
             selected: {_kind},
             onSelectionChanged: (value) => setState(() => _kind = value.first),
           ),
+          if (!widget.access.premium) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Entradas: ${widget.access.entradasUsadas} de ${widget.access.limitePorTipo}  •  '
+              'Saídas: ${widget.access.saidasUsadas} de ${widget.access.limitePorTipo}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 12),
           TextFormField(
             controller: _value,

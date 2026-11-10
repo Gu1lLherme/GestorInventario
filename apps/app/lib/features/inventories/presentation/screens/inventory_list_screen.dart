@@ -4,6 +4,7 @@ import 'package:gestor_inventario_app/core/widgets/adaptive_layout.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
 import 'package:gestor_inventario_domain/gestor_inventario_domain.dart';
 import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
+import 'package:gestor_inventario_app/features/inventory/presentation/widgets/plan_access_widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
@@ -17,7 +18,7 @@ class InventoryListScreen extends StatefulWidget {
 }
 
 class _InventoryListScreenState extends State<InventoryListScreen> {
-  late Future<List<Inventario>> _future;
+  late Future<(List<Inventario>, bool)> _future;
   bool _redirectScheduled = false;
 
   @override
@@ -28,7 +29,10 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
 
   void _load() {
     _redirectScheduled = false;
-    _future = widget.repository.listarInventarios();
+    _future = Future.wait<dynamic>([
+      widget.repository.listarInventarios(),
+      widget.repository.temPlanoPremium(),
+    ]).then((values) => (values[0] as List<Inventario>, values[1] as bool));
   }
 
   void _redirectEmptyInventory() {
@@ -42,7 +46,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: FutureBuilder<List<Inventario>>(
+      child: FutureBuilder<(List<Inventario>, bool)>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -54,7 +58,8 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final items = snapshot.data!;
+          final items = snapshot.data!.$1;
+          final premium = snapshot.data!.$2;
           if (items.isEmpty) {
             _redirectEmptyInventory();
             return Center(
@@ -67,12 +72,20 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
           return ScreenBody(
             children: [
               PageHeader(
-                title: 'Seus inventários',
-                subtitle:
-                    'Selecione um espólio para administrar ou inicie um novo.',
+                title: 'Inventários',
+                subtitle: 'Escolha um inventário para continuar ou comece um novo cadastro.',
                 actions: [
                   ElevatedButton.icon(
-                    onPressed: () => context.go('/onboarding'),
+                    onPressed: premium
+                        ? () => context.go('/onboarding')
+                        : () => showUpgradePrompt(
+                            context,
+                            repository: widget.repository,
+                            feature: 'segundo_inventario',
+                            title:
+                                'Organize mais de um inventário na mesma conta',
+                            message: 'No plano gratuito, você pode manter um inventário. Registre seu interesse para acompanhar outros espólios.',
+                          ),
                     icon: const Icon(LucideIcons.plus),
                     label: const Text('Novo inventário'),
                   ),

@@ -57,22 +57,23 @@ void main() {
     }
   });
 
-  testWidgets('shell usa sidebar em 1440 pixels', (tester) async {
-    await pumpAt(
-      tester,
-      const Size(1440, 900),
-      AdaptiveInventoryShell(
-        title: 'Início',
-        selectedIndex: 0,
-        destinations: destinations,
-        onDestinationSelected: (_) {},
-        onAccountPressed: () {},
-        body: const ColoredBox(color: Colors.white),
-      ),
-    );
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.text('Meus inventários'), findsOneWidget);
+  testWidgets('shell usa sidebar nas larguras desktop', (tester) async {
+    for (final size in const [Size(1366, 768), Size(1920, 1080)]) {
+      await pumpAt(
+        tester,
+        size,
+        AdaptiveInventoryShell(
+          title: 'Início',
+          selectedIndex: 0,
+          destinations: destinations,
+          onDestinationSelected: (_) {},
+          body: const ColoredBox(color: Colors.white),
+        ),
+      );
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.text('Meus inventários'), findsNothing);
+    }
   });
 
   testWidgets('grid cresce de uma para três colunas', (tester) async {

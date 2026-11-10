@@ -40,7 +40,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   supabase_flutter: ^2.18.3
   go_router: ^18.1.2
-  google_fonts: 6.3.3
   # Vendorizado para Flutter 3.47, onde IconData passou a ser final.
   lucide_icons:
     path: packages/lucide_icons
@@ -74,6 +73,14 @@ flutter:
 
   assets:
     - assets/branding/logo_gestor_inventario.png
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

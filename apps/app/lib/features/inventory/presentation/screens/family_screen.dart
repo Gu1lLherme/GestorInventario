@@ -5,8 +5,8 @@ import 'package:gestor_inventario_app/core/widgets/adaptive_layout.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
 import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
 import 'package:gestor_inventario_app/features/inventory/presentation/forms/forms.dart';
+import 'package:gestor_inventario_app/features/inventory/presentation/widgets/plan_access_widgets.dart';
 import 'package:gestor_inventario_domain/gestor_inventario_domain.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 class FamilyView extends StatefulWidget {
@@ -29,13 +29,17 @@ class FamilyView extends StatefulWidget {
 class _FamilyViewState extends State<FamilyView> {
   late Future<List<Herdeiro>> _future;
   Future<ResumoInventario>? _summaryFuture;
+  Future<bool>? _premiumFuture;
   bool get readOnly => widget.readOnlyItems != null;
   @override
   void initState() {
     super.initState();
     _reload();
-    if (!readOnly && widget.auditToken == null) {
-      _summaryFuture = widget.repository!.obterResumo(widget.inventarioId);
+    if (!readOnly) {
+      _premiumFuture = widget.repository!.temPlanoPremium();
+      if (widget.auditToken == null) {
+        _summaryFuture = widget.repository!.obterResumo(widget.inventarioId);
+      }
     }
   }
 
@@ -65,20 +69,13 @@ class _FamilyViewState extends State<FamilyView> {
         children: [
           PageHeader(
             title: 'Família e participantes',
-            subtitle:
-                '${items.length} integrantes • Gestão transparente de acessos',
+            subtitle: '${items.length} familiares cadastrados.',
             actions: [
               if (!readOnly)
                 ElevatedButton.icon(
                   onPressed: () => _form(),
                   icon: const Icon(LucideIcons.plus),
                   label: const Text('Adicionar familiar'),
-                ),
-              if (!readOnly)
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/inventarios'),
-                  icon: const Icon(LucideIcons.chevronLeft),
-                  label: const Text('Meus inventários'),
                 ),
             ],
           ),
@@ -122,36 +119,62 @@ class _FamilyViewState extends State<FamilyView> {
     },
   );
 
-  Widget _auditLinkCard(BuildContext context) => AppCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(LucideIcons.keyRound, color: AppColors.tertiary),
-        const SizedBox(height: 8),
-        Text(
-          'Link de auditoria familiar',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const Text('Acesso seguro somente leitura para os herdeiros.'),
-        const SizedBox(height: 14),
-        OutlinedButton.icon(
-          onPressed: () async {
-            final token =
-                widget.auditToken ?? (await _summaryFuture!).tokenAuditoria;
-            if (token == null || token.isEmpty) {
-              if (context.mounted) {
-                showMessage(context, 'Token ainda não disponível.');
-              }
-              return;
-            }
-            final url = Uri.base.resolve('/auditoria?token=$token').toString();
-            await Clipboard.setData(ClipboardData(text: url));
-            if (context.mounted) showMessage(context, 'Link copiado.');
-          },
-          icon: const Icon(LucideIcons.share2),
-          label: const Text('Gerar e copiar link'),
-        ),
-      ],
+  Widget _auditLinkCard(BuildContext context) => FutureBuilder<bool>(
+    future: _premiumFuture,
+    builder: (context, snapshot) => AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(LucideIcons.keyRound, color: AppColors.tertiary),
+          const SizedBox(height: 8),
+          Text(
+            snapshot.data == true
+                ? 'Acompanhamento da família'
+                : 'Compartilhe o acompanhamento com a família',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            snapshot.data == true
+                ? 'Permita que familiares consultem bens e movimentações sem editar os dados.'
+                : 'O compartilhamento em modo somente leitura faz parte do plano completo.',
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: !snapshot.hasData
+                ? null
+                : snapshot.data == false
+                ? () => showUpgradePrompt(
+                    context,
+                    repository: widget.repository!,
+                    feature: 'compartilhamento_familiar',
+                    title: 'Compartilhe o acompanhamento com a família',
+                    message: 'No plano completo, familiares consultam bens e movimentações sem editar os dados.',
+                  )
+                : () async {
+                    final token =
+                        widget.auditToken ??
+                        (await _summaryFuture!).tokenAuditoria;
+                    if (token == null || token.isEmpty) {
+                      if (context.mounted) {
+                        showMessage(context, 'Token ainda não disponível.');
+                      }
+                      return;
+                    }
+                    final url = Uri.base
+                        .resolve('/auditoria?token=$token')
+                        .toString();
+                    await Clipboard.setData(ClipboardData(text: url));
+                    if (context.mounted) showMessage(context, 'Link copiado.');
+                  },
+            icon: Icon(
+              snapshot.data == true ? LucideIcons.share2 : LucideIcons.sparkles,
+            ),
+            label: Text(
+              snapshot.data == true ? 'Gerar e copiar link' : 'Tenho interesse',
+            ),
+          ),
+        ],
+      ),
     ),
   );
 

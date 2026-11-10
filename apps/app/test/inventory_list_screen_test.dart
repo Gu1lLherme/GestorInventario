@@ -51,4 +51,7 @@ class _EmptyInventoryRepository extends InventarioRepository {
     loadCalls++;
     return const [];
   }
+
+  @override
+  Future<bool> temPlanoPremium() async => false;
 }

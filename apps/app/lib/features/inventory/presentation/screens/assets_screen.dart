@@ -151,16 +151,8 @@ class _AssetsViewState extends State<AssetsView> {
         children: [
           PageHeader(
             title: 'Bens e obrigações',
-            subtitle:
-                'Consulte, filtre e atualize os itens que compõem o espólio.',
-            actions: [
-              if (!readOnly)
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/inventarios'),
-                  icon: const Icon(LucideIcons.chevronLeft),
-                  label: const Text('Meus inventários'),
-                ),
-            ],
+            subtitle: 'Veja os bens, as dívidas e os valores registrados neste inventário.',
+            actions: const [],
           ),
           _assetsHeader(context, net),
           if (items.isEmpty)

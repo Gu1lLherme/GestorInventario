@@ -39,7 +39,7 @@ class OnboardingFamilyStep extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const Text(
-        'Comece pelo inventariante e inclua os familiares que já estiverem definidos.',
+        'Confirme quem ficará responsável e inclua os familiares conhecidos.',
       ),
       const SizedBox(height: AppSpacing.lg),
       AppCard(
@@ -382,7 +382,7 @@ class _OnboardingAssetStepState extends State<OnboardingAssetStep> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const Text(
-        'Registre os bens conhecidos agora. Outros itens poderão ser incluídos depois.',
+        'Cadastre os bens que já conhece. Você poderá incluir outros depois e escolher um deles para controlar entradas e saídas.',
       ),
       const SizedBox(height: AppSpacing.lg),
       Form(
@@ -394,9 +394,9 @@ class _OnboardingAssetStepState extends State<OnboardingAssetStep> {
               DropdownButtonFormField<String>(
                 key: ValueKey(_type),
                 initialValue: _type,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Categoria*'),
                 items: assetTypes.entries
-                    .where((entry) => entry.key != 'divida_financiamento')
                     .map(
                       (entry) => DropdownMenuItem(
                         value: entry.key,
