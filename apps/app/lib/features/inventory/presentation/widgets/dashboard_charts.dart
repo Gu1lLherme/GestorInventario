@@ -300,8 +300,22 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DonutPainter oldDelegate) =>
-      oldDelegate.entries != entries || oldDelegate.total != total;
+  bool shouldRepaint(covariant _DonutPainter oldDelegate) {
+    if (oldDelegate.total != total ||
+        oldDelegate.entries.length != entries.length) {
+      return true;
+    }
+    for (var index = 0; index < entries.length; index++) {
+      final current = entries[index];
+      final previous = oldDelegate.entries[index];
+      if (current.label != previous.label ||
+          current.value != previous.value ||
+          current.color != previous.color) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 class _CashFlowPoint {
@@ -374,8 +388,22 @@ class _CashFlowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CashFlowPainter oldDelegate) =>
-      oldDelegate.points != points || oldDelegate.maximum != maximum;
+  bool shouldRepaint(covariant _CashFlowPainter oldDelegate) {
+    if (oldDelegate.maximum != maximum ||
+        oldDelegate.points.length != points.length) {
+      return true;
+    }
+    for (var index = 0; index < points.length; index++) {
+      final current = points[index];
+      final previous = oldDelegate.points[index];
+      if (current.label != previous.label ||
+          current.income != previous.income ||
+          current.expense != previous.expense) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 List<_CashFlowPoint> _cashFlowPoints(List<Transacao> transactions) {

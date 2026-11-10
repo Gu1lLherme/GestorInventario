@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gestor_inventario_app/core/forms/input_rules.dart';
@@ -101,7 +99,7 @@ class _PortalScreenState extends State<PortalScreen> {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Text(
-            'Transparência financeira e fiduciária na gestão da herança.',
+            'Bens, familiares e movimentações do espólio em um só lugar.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
@@ -110,134 +108,126 @@ class _PortalScreenState extends State<PortalScreen> {
     ),
   );
 
-  Widget _managerCard(BuildContext context) => _PortalCardWave(
-    key: const Key('manager-card-wave'),
-    phase: 0,
-    child: AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(LucideIcons.shield, color: AppColors.primary),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Sou Inventariante',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'Administre o espólio, declare ativos e preste contas com segurança.',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            width: double.infinity,
-            child: _PortalHoverAction(
-              key: const Key('manager-action-hover'),
-              child: ElevatedButton.icon(
-                onPressed: () => context.go('/auth'),
-                icon: const Icon(LucideIcons.arrowRight),
-                label: const Text('Criar ou acessar inventário'),
+  Widget _managerCard(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(LucideIcons.shield, color: AppColors.primary),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                'Sou Inventariante',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        const Text(
+          'Cadastre o espólio, registre os bens e acompanhe receitas e despesas.',
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          width: double.infinity,
+          child: _PortalHoverAction(
+            key: const Key('manager-action-hover'),
+            child: ElevatedButton.icon(
+              onPressed: () => context.go('/auth'),
+              icon: const Icon(LucideIcons.arrowRight),
+              label: const Text('Criar ou acessar inventário'),
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 
-  Widget _familyCard(BuildContext context) => _PortalCardWave(
-    key: const Key('family-card-wave'),
-    phase: math.pi,
-    child: AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(LucideIcons.eye, color: AppColors.tertiary),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Acesso da Família',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+  Widget _familyCard(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(LucideIcons.eye, color: AppColors.tertiary),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                'Acesso da Família',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'Use o token compartilhado para consultar o patrimônio em modo somente leitura.',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final input = TextField(
-                controller: _token,
-                autocorrect: false,
-                enableSuggestions: false,
-                inputFormatters: [
-                  FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                  LengthLimitingTextInputFormatter(
-                    AppValidators.auditTokenLength,
-                  ),
-                ],
-                onChanged: (value) {
-                  final ready = AppValidators.auditToken(value) == null;
-                  if (ready != _tokenHasRequiredLength) {
-                    setState(() => _tokenHasRequiredLength = ready);
-                  }
-                },
-                decoration: const InputDecoration(
-                  labelText: 'Token de auditoria',
-                  prefixIcon: Icon(LucideIcons.keyRound),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        const Text(
+          'Consulte os bens e as movimentações pelo acesso enviado pelo inventariante.',
+        ),
+        const SizedBox(height: AppSpacing.md),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final input = TextField(
+              controller: _token,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: [
+                FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                LengthLimitingTextInputFormatter(
+                  AppValidators.auditTokenLength,
                 ),
-              );
-              final button = _PortalHoverAction(
-                key: const Key('audit-action-hover'),
-                enabled: _tokenHasRequiredLength,
-                child: OutlinedButton.icon(
-                  onPressed: _tokenHasRequiredLength ? _openAudit : null,
-                  icon: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : AppMotion.fast,
-                    child: Icon(
-                      _tokenHasRequiredLength
-                          ? LucideIcons.unlock
-                          : LucideIcons.lock,
-                      key: ValueKey(_tokenHasRequiredLength),
-                    ),
+              ],
+              onChanged: (value) {
+                final ready = AppValidators.auditToken(value) == null;
+                if (ready != _tokenHasRequiredLength) {
+                  setState(() => _tokenHasRequiredLength = ready);
+                }
+              },
+              decoration: const InputDecoration(
+                labelText: 'Token de auditoria',
+                prefixIcon: Icon(LucideIcons.keyRound),
+              ),
+            );
+            final button = _PortalHoverAction(
+              key: const Key('audit-action-hover'),
+              enabled: _tokenHasRequiredLength,
+              child: OutlinedButton.icon(
+                onPressed: _tokenHasRequiredLength ? _openAudit : null,
+                icon: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : AppMotion.fast,
+                  child: Icon(
+                    _tokenHasRequiredLength
+                        ? LucideIcons.unlock
+                        : LucideIcons.lock,
+                    key: ValueKey(_tokenHasRequiredLength),
                   ),
-                  label: const Text('Visualizar patrimônio'),
                 ),
-              );
-              if (constraints.maxWidth >= 520) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: input),
-                    const SizedBox(width: AppSpacing.sm),
-                    button,
-                  ],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                label: const Text('Visualizar patrimônio'),
+              ),
+            );
+            if (constraints.maxWidth >= 520) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  input,
-                  const SizedBox(height: AppSpacing.sm),
+                  Expanded(child: input),
+                  const SizedBox(width: AppSpacing.sm),
                   button,
                 ],
               );
-            },
-          ),
-        ],
-      ),
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                input,
+                const SizedBox(height: AppSpacing.sm),
+                button,
+              ],
+            );
+          },
+        ),
+      ],
     ),
   );
 
@@ -301,55 +291,6 @@ class _PortalHoverActionState extends State<_PortalHoverAction> {
         ),
         child: widget.child,
       ),
-    );
-  }
-}
-
-class _PortalCardWave extends StatefulWidget {
-  const _PortalCardWave({super.key, required this.child, required this.phase});
-
-  final Widget child;
-  final double phase;
-
-  @override
-  State<_PortalCardWave> createState() => _PortalCardWaveState();
-}
-
-class _PortalCardWaveState extends State<_PortalCardWave>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 6800),
-  );
-  bool _reduceMotion = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (_reduceMotion) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_reduceMotion) return widget.child;
-    return AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) {
-        final wave = math.sin((_controller.value * math.pi * 2) + widget.phase);
-        return Transform.translate(offset: Offset(0, wave * 3), child: child);
-      },
     );
   }
 }

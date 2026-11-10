@@ -10,7 +10,7 @@ import 'package:gestor_inventario_domain/gestor_inventario_domain.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-class DashboardView extends StatelessWidget {
+class DashboardView extends StatefulWidget {
   const DashboardView({
     super.key,
     required this.repository,
@@ -22,39 +22,59 @@ class DashboardView extends StatelessWidget {
   final PainelAuditoria? auditData;
 
   @override
+  State<DashboardView> createState() => _DashboardViewState();
+}
+
+class _DashboardViewState extends State<DashboardView> {
+  Future<DashboardInventario>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.auditData == null) {
+      _future = widget.repository!.obterDashboard(widget.inventarioId);
+      widget.repository!.dataRevision.addListener(_refresh);
+    }
+  }
+
+  void _refresh() {
+    if (!mounted || widget.auditData != null) return;
+    setState(() {
+      _future = widget.repository!.obterDashboard(widget.inventarioId);
+    });
+  }
+
+  @override
+  void dispose() {
+    if (widget.auditData == null) {
+      widget.repository!.dataRevision.removeListener(_refresh);
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (auditData != null) {
+    if (widget.auditData != null) {
       return _DashboardContent(
-        resumo: auditData!.resumo,
-        bens: auditData!.bens,
-        transactions: auditData!.transacoes,
-        inventarioId: inventarioId,
+        resumo: widget.auditData!.resumo,
+        bens: widget.auditData!.bens,
+        transactions: widget.auditData!.transacoes,
+        inventarioId: widget.inventarioId,
         readOnly: true,
       );
     }
-    return FutureBuilder<(ResumoInventario, List<Bem>, List<Transacao>)>(
-      future:
-          Future.wait<dynamic>([
-            repository!.obterResumo(inventarioId),
-            repository!.listarBens(inventarioId),
-            repository!.listarTransacoes(inventarioId),
-          ]).then(
-            (values) => (
-              values[0] as ResumoInventario,
-              values[1] as List<Bem>,
-              values[2] as List<Transacao>,
-            ),
-          ),
+    return FutureBuilder<DashboardInventario>(
+      future: _future,
       builder: (context, snapshot) {
         if (snapshot.hasError) return ErrorState(error: snapshot.error!);
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
         return _DashboardContent(
-          resumo: snapshot.data!.$1,
-          bens: snapshot.data!.$2,
-          transactions: snapshot.data!.$3,
-          inventarioId: inventarioId,
+          resumo: snapshot.data!.resumo,
+          bens: snapshot.data!.bens,
+          transactions: snapshot.data!.transacoes,
+          inventarioId: widget.inventarioId,
           readOnly: false,
         );
       },
@@ -84,19 +104,13 @@ class _DashboardContent extends StatelessWidget {
       children: [
         PageHeader(
           title: 'Espólio de ${resumo.nomeFalecido}',
-          subtitle: 'Visão consolidada do patrimônio e das movimentações financeiras.',
+          subtitle: 'Acompanhe os bens, as dívidas e as movimentações deste inventário.',
           actions: [
             if (!readOnly)
               OutlinedButton.icon(
                 onPressed: () => context.go('/inventario/$inventarioId/bens'),
                 icon: const Icon(LucideIcons.landmark),
                 label: const Text('Gerenciar bens'),
-              ),
-            if (!readOnly)
-              OutlinedButton.icon(
-                onPressed: () => context.go('/inventarios'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                label: const Text('Meus inventários'),
               ),
           ],
         ),
@@ -142,8 +156,8 @@ class _DashboardContent extends StatelessWidget {
           minItemWidth: 420,
           maxColumns: 2,
           children: [
-            AssetDistributionChart(items: bens),
-            CashFlowChart(transactions: transactions),
+            RepaintBoundary(child: AssetDistributionChart(items: bens)),
+            RepaintBoundary(child: CashFlowChart(transactions: transactions)),
           ],
         ),
         Text(

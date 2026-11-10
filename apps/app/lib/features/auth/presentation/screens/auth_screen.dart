@@ -99,14 +99,14 @@ class _AuthScreenState extends State<AuthScreen> {
                             const BrandLogo(size: 144),
                             const SizedBox(height: 28),
                             Text(
-                              'Organização com serenidade.',
+                              'Comece com as informações que você já tem',
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.headlineMedium
                                   ?.copyWith(color: Colors.white),
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Um ambiente seguro para administrar o patrimônio e prestar contas à família.',
+                              'Registre os dados do falecido, inclua a família e cadastre os bens conhecidos. O restante pode ser preenchido depois.',
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodyLarge
                                   ?.copyWith(color: Colors.white70),
@@ -143,11 +143,13 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
           const Center(child: BrandLogo(size: 88)),
           Text(
-            'Acesse ou crie sua conta',
+            _signUp ? 'Crie sua conta' : 'Acesse sua conta',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
-          const Text(
-            'Organize e acompanhe o patrimônio da família com transparência.',
+          Text(
+            _signUp
+                ? 'Use seu e-mail para salvar o preenchimento e continuar quando precisar.'
+                : 'Continue o inventário do ponto em que parou.',
           ),
           SegmentedButton<bool>(
             segments: const [
@@ -230,8 +232,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
                         )
-                      : const Text(
-                          'Continuar para o inventário',
+                      : Text(
+                          _signUp ? 'Criar conta e continuar' : 'Entrar',
                           key: ValueKey('auth-label'),
                         ),
                 ),

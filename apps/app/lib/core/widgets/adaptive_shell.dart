@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:gestor_inventario_app/core/theme/app_theme.dart';
 import 'package:gestor_inventario_app/core/widgets/adaptive_layout.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 class AdaptiveDestination {
   const AdaptiveDestination({required this.icon, required this.label});
@@ -20,7 +19,6 @@ class AdaptiveInventoryShell extends StatefulWidget {
     required this.onDestinationSelected,
     required this.body,
     this.topBanner,
-    this.onAccountPressed,
   });
 
   final String title;
@@ -29,23 +27,12 @@ class AdaptiveInventoryShell extends StatefulWidget {
   final ValueChanged<int> onDestinationSelected;
   final Widget body;
   final Widget? topBanner;
-  final VoidCallback? onAccountPressed;
 
   @override
   State<AdaptiveInventoryShell> createState() => _AdaptiveInventoryShellState();
 }
 
 class _AdaptiveInventoryShellState extends State<AdaptiveInventoryShell> {
-  int _previousIndex = 0;
-
-  @override
-  void didUpdateWidget(covariant AdaptiveInventoryShell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedIndex != widget.selectedIndex) {
-      _previousIndex = oldWidget.selectedIndex;
-    }
-  }
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -65,7 +52,6 @@ class _AdaptiveInventoryShellState extends State<AdaptiveInventoryShell> {
             selectedIndex: widget.selectedIndex,
             destinations: widget.destinations,
             onDestinationSelected: widget.onDestinationSelected,
-            onAccountPressed: widget.onAccountPressed,
           ),
         ),
         const VerticalDivider(width: 1, color: AppColors.border),
@@ -77,7 +63,7 @@ class _AdaptiveInventoryShellState extends State<AdaptiveInventoryShell> {
                 child: Semantics(
                   container: true,
                   label: widget.title,
-                  child: _animatedBody(context),
+                  child: widget.body,
                 ),
               ),
             ],
@@ -97,7 +83,7 @@ class _AdaptiveInventoryShellState extends State<AdaptiveInventoryShell> {
             child: Semantics(
               container: true,
               label: widget.title,
-              child: _animatedBody(context),
+              child: widget.body,
             ),
           ),
         ],
@@ -118,30 +104,6 @@ class _AdaptiveInventoryShellState extends State<AdaptiveInventoryShell> {
       ),
     ),
   );
-
-  Widget _animatedBody(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final forward = widget.selectedIndex >= _previousIndex;
-    return AnimatedSwitcher(
-      duration: reduceMotion ? Duration.zero : AppMotion.standard,
-      switchInCurve: AppMotion.curve,
-      switchOutCurve: AppMotion.curve,
-      transitionBuilder: (child, animation) {
-        final offset = Tween<Offset>(
-          begin: Offset(forward ? 0.025 : -0.025, 0),
-          end: Offset.zero,
-        ).animate(animation);
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(position: offset, child: child),
-        );
-      },
-      child: KeyedSubtree(
-        key: ValueKey(widget.selectedIndex),
-        child: widget.body,
-      ),
-    );
-  }
 }
 
 class _Sidebar extends StatelessWidget {
@@ -149,13 +111,11 @@ class _Sidebar extends StatelessWidget {
     required this.selectedIndex,
     required this.destinations,
     required this.onDestinationSelected,
-    this.onAccountPressed,
   });
 
   final int selectedIndex;
   final List<AdaptiveDestination> destinations;
   final ValueChanged<int> onDestinationSelected;
-  final VoidCallback? onAccountPressed;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -193,15 +153,6 @@ class _Sidebar extends StatelessWidget {
               const SizedBox(height: 8),
             ],
             const Spacer(),
-            if (onAccountPressed != null)
-              _SidebarDestination(
-                destination: const AdaptiveDestination(
-                  icon: LucideIcons.chevronLeft,
-                  label: 'Meus inventários',
-                ),
-                selected: false,
-                onTap: onAccountPressed!,
-              ),
           ],
         ),
       ),

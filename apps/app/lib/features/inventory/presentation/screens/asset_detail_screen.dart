@@ -4,6 +4,7 @@ import 'package:gestor_inventario_app/core/utils/formatters.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
 import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
 import 'package:gestor_inventario_app/features/inventory/presentation/forms/forms.dart';
+import 'package:gestor_inventario_app/features/inventory/presentation/widgets/plan_access_widgets.dart';
 import 'package:gestor_inventario_domain/gestor_inventario_domain.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -23,33 +24,31 @@ class AssetDetailScreen extends StatefulWidget {
 }
 
 class _AssetDetailScreenState extends State<AssetDetailScreen> {
-  late Future<(Bem, List<Transacao>)> _future;
+  late Future<DashboardInventario> _future;
   @override
   void initState() {
     super.initState();
     _reload();
   }
 
-  void _reload() => _future = Future.wait<dynamic>([
-    widget.repository.obterBem(widget.bemId),
-    widget.repository.listarTransacoes(
-      widget.inventarioId,
-      bemId: widget.bemId,
-    ),
-  ]).then((values) => (values[0] as Bem, values[1] as List<Transacao>));
+  void _reload() =>
+      _future = widget.repository.obterDashboard(widget.inventarioId);
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: FutureBuilder<(Bem, List<Transacao>)>(
+      child: FutureBuilder<DashboardInventario>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) return ErrorState(error: snapshot.error!);
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final bem = snapshot.data!.$1;
-          final transactions = snapshot.data!.$2;
+          final data = snapshot.data!;
+          final bem = data.bens.firstWhere((item) => item.id == widget.bemId);
+          final transactions = data.transacoes
+              .where((item) => item.bemId == widget.bemId)
+              .toList();
           return ScreenBody(
             children: [
               PageHeader(
@@ -66,8 +65,17 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
               ),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final overview = _detailOverview(context, bem);
-                  final ledger = _transactionLedger(context, transactions);
+                  final overview = _detailOverview(
+                    context,
+                    bem,
+                    data.bens,
+                    data.acesso,
+                  );
+                  final ledger = _transactionLedger(
+                    context,
+                    transactions,
+                    data.acesso,
+                  );
                   if (constraints.maxWidth >= 900) {
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,7 +102,12 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
     ),
   );
 
-  Widget _detailOverview(BuildContext context, Bem bem) => Column(
+  Widget _detailOverview(
+    BuildContext context,
+    Bem bem,
+    List<Bem> assets,
+    AcessoPlano access,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Container(
@@ -131,15 +144,7 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
       ),
       const SizedBox(height: AppSpacing.lg),
       ElevatedButton.icon(
-        onPressed: () async {
-          final changed = await showTransactionForm(
-            context,
-            repository: widget.repository,
-            inventarioId: widget.inventarioId,
-            bemId: widget.bemId,
-          );
-          if (changed == true) setState(_reload);
-        },
+        onPressed: () => _addTransaction(bem, assets, access),
         icon: const Icon(LucideIcons.plusCircle),
         label: const Text('Novo lançamento contábil'),
       ),
@@ -149,6 +154,7 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
   Widget _transactionLedger(
     BuildContext context,
     List<Transacao> transactions,
+    AcessoPlano access,
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -157,6 +163,38 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
         style: Theme.of(context).textTheme.titleLarge,
       ),
       const SizedBox(height: AppSpacing.sm),
+      if (access.premium || access.bemContabilFreemiumId == widget.bemId) ...[
+        TransactionQuota(access: access),
+        const SizedBox(height: AppSpacing.md),
+      ] else ...[
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Acompanhe a contabilidade dos demais bens',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              const Text(
+                'No plano gratuito, você escolhe um bem para registrar até cinco entradas e cinco saídas.',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton(
+                onPressed: () => showUpgradePrompt(
+                  context,
+                  repository: widget.repository,
+                  feature: 'contabilidade_outro_bem',
+                  title: 'Acompanhe a contabilidade dos demais bens',
+                  message: 'No plano completo, cada bem pode ter seu próprio histórico de entradas e saídas.',
+                ),
+                child: const Text('Tenho interesse'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+      ],
       if (transactions.isEmpty)
         const EmptyState(
           title: 'Nenhum lançamento',
@@ -217,4 +255,64 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
       ],
     ],
   );
+
+  Future<void> _addTransaction(
+    Bem bem,
+    List<Bem> assets,
+    AcessoPlano access,
+  ) async {
+    var currentAccess = access;
+    final selectionCanChange =
+        !access.premium &&
+        (access.bemContabilFreemiumId == null ||
+            (access.entradasUsadas == 0 && access.saidasUsadas == 0));
+    if (selectionCanChange && access.bemContabilFreemiumId != bem.id) {
+      final selected = await showManagedAssetSelector(
+        context,
+        repository: widget.repository,
+        inventarioId: widget.inventarioId,
+        assets: assets,
+      );
+      if (selected == null || !mounted) return;
+      final refreshed = await widget.repository.obterDashboard(
+        widget.inventarioId,
+      );
+      if (!mounted) return;
+      currentAccess = refreshed.acesso;
+      setState(() => _future = Future.value(refreshed));
+    }
+
+    if (!currentAccess.premium &&
+        currentAccess.bemContabilFreemiumId != bem.id) {
+      await showUpgradePrompt(
+        context,
+        repository: widget.repository,
+        feature: 'contabilidade_outro_bem',
+        title: 'Acompanhe a contabilidade dos demais bens',
+        message: 'No plano completo, cada bem pode ter seu próprio histórico de entradas e saídas.',
+      );
+      return;
+    }
+
+    if (!currentAccess.podeAdicionarEntrada &&
+        !currentAccess.podeAdicionarSaida) {
+      await showUpgradePrompt(
+        context,
+        repository: widget.repository,
+        feature: 'mais_transacoes',
+        title: 'Continue os lançamentos deste bem',
+        message: 'Você chegou a 5 entradas e 5 saídas no plano gratuito.',
+      );
+      return;
+    }
+
+    final changed = await showTransactionForm(
+      context,
+      repository: widget.repository,
+      inventarioId: widget.inventarioId,
+      bemId: widget.bemId,
+      access: currentAccess,
+    );
+    if (changed == true && mounted) setState(_reload);
+  }
 }

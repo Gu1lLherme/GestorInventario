@@ -17,6 +17,7 @@ class Inventario {
     this.inventarianteId,
     this.tokenAuditoria,
     this.observacoes,
+    this.bemContabilFreemiumId,
   });
 
   final String id;
@@ -29,6 +30,7 @@ class Inventario {
   final bool statusPagamento;
   final bool onboardingConcluido;
   final String? observacoes;
+  final String? bemContabilFreemiumId;
 
   factory Inventario.fromJson(Map<String, dynamic> json) => Inventario(
     id: json['id'].toString(),
@@ -38,9 +40,10 @@ class Inventario {
     dataObito: _date(json['data_obito']) ?? DateTime.now(),
     regimeBens: json['regime_bens']?.toString() ?? 'comunhao_parcial',
     tokenAuditoria: json['token_auditoria']?.toString(),
-    statusPagamento: json['status_pagamento'] as bool? ?? true,
+    statusPagamento: json['status_pagamento'] as bool? ?? false,
     onboardingConcluido: json['onboarding_concluido'] as bool? ?? false,
     observacoes: json['observacoes']?.toString(),
+    bemContabilFreemiumId: json['bem_contabil_freemium_id']?.toString(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -49,9 +52,9 @@ class Inventario {
     'cpf_falecido': cpfFalecido,
     'data_obito': dataObito.toIso8601String().split('T').first,
     'regime_bens': regimeBens,
-    'status_pagamento': statusPagamento,
     'onboarding_concluido': onboardingConcluido,
     'observacoes': observacoes,
+    'bem_contabil_freemium_id': bemContabilFreemiumId,
   };
 }
 
@@ -286,6 +289,65 @@ class PainelAuditoria {
       herdeiros: list('herdeiros').map(Herdeiro.fromJson).toList(),
       bens: list('bens').map(Bem.fromJson).toList(),
       transacoes: list('transacoes').map(Transacao.fromJson).toList(),
+    );
+  }
+}
+
+class AcessoPlano {
+  const AcessoPlano({
+    required this.premium,
+    required this.entradasUsadas,
+    required this.saidasUsadas,
+    required this.limitePorTipo,
+    this.bemContabilFreemiumId,
+  });
+
+  final bool premium;
+  final String? bemContabilFreemiumId;
+  final int entradasUsadas;
+  final int saidasUsadas;
+  final int limitePorTipo;
+
+  bool get possuiBemSelecionado => bemContabilFreemiumId != null;
+  bool get podeAdicionarEntrada => premium || entradasUsadas < limitePorTipo;
+  bool get podeAdicionarSaida => premium || saidasUsadas < limitePorTipo;
+
+  factory AcessoPlano.fromJson(Map<String, dynamic> json) => AcessoPlano(
+    premium: json['premium'] as bool? ?? false,
+    bemContabilFreemiumId: json['bem_contabil_freemium_id']?.toString(),
+    entradasUsadas: (json['entradas_usadas'] as num?)?.toInt() ?? 0,
+    saidasUsadas: (json['saidas_usadas'] as num?)?.toInt() ?? 0,
+    limitePorTipo: (json['limite_por_tipo'] as num?)?.toInt() ?? 5,
+  );
+}
+
+class DashboardInventario {
+  const DashboardInventario({
+    required this.resumo,
+    required this.bens,
+    required this.transacoes,
+    required this.acesso,
+  });
+
+  final ResumoInventario resumo;
+  final List<Bem> bens;
+  final List<Transacao> transacoes;
+  final AcessoPlano acesso;
+
+  factory DashboardInventario.fromJson(Map<String, dynamic> json) {
+    List<Map<String, dynamic>> list(String key) =>
+        ((json[key] as List<dynamic>?) ?? const [])
+            .map((item) => Map<String, dynamic>.from(item as Map))
+            .toList();
+    return DashboardInventario(
+      resumo: ResumoInventario.fromJson(
+        Map<String, dynamic>.from(json['resumo'] as Map),
+      ),
+      bens: list('bens').map(Bem.fromJson).toList(),
+      transacoes: list('transacoes').map(Transacao.fromJson).toList(),
+      acesso: AcessoPlano.fromJson(
+        Map<String, dynamic>.from(json['acesso'] as Map),
+      ),
     );
   }
 }

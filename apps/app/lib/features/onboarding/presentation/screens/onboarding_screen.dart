@@ -3,11 +3,38 @@ import 'package:flutter/services.dart';
 import 'package:gestor_inventario_app/core/forms/input_rules.dart';
 import 'package:gestor_inventario_app/core/theme/app_theme.dart';
 import 'package:gestor_inventario_app/core/utils/formatters.dart';
+import 'package:gestor_inventario_app/core/widgets/adaptive_layout.dart';
 import 'package:gestor_inventario_app/core/widgets/app_widgets.dart';
 import 'package:gestor_inventario_app/features/inventory/data/inventario_repository.dart';
+import 'package:gestor_inventario_app/features/inventory/presentation/widgets/plan_access_widgets.dart';
 import 'package:gestor_inventario_app/features/onboarding/domain/onboarding_drafts.dart';
 import 'package:gestor_inventario_app/features/onboarding/presentation/widgets/onboarding_steps.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+
+const _regimes = <String, ({String title, String description})>{
+  'comunhao_parcial': (
+    title: 'Comunhão parcial',
+    description: 'Em geral, considera os bens adquiridos durante a relação.',
+  ),
+  'comunhao_universal': (
+    title: 'Comunhão universal',
+    description:
+        'Em geral, reúne os bens anteriores e os adquiridos durante a relação.',
+  ),
+  'separacao_total': (
+    title: 'Separação total',
+    description: 'Cada pessoa mantém seu próprio patrimônio.',
+  ),
+  'separacao_obrigatoria': (
+    title: 'Separação obrigatória',
+    description: 'Separação de bens determinada pela legislação em situações específicas.',
+  ),
+  'uniao_estavel': (
+    title: 'União estável',
+    description: 'Use quando a relação era uma união estável; confira o regime no documento existente.',
+  ),
+};
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.repository});
@@ -31,10 +58,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _regime = 'comunhao_parcial';
   int _step = 0;
   bool _busy = false;
+  late final Future<bool> _canCreate;
 
   @override
   void initState() {
     super.initState();
+    _canCreate = _canCreateInventory();
     final metadata = widget.repository.currentUser?.userMetadata;
     final displayName = metadata?['display_name']?.toString().trim();
     final legacyName = metadata?['nome']?.toString().trim();
@@ -44,6 +73,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (metadataName != null && metadataName.isNotEmpty) {
       _inventorName.text = metadataName;
     }
+  }
+
+  Future<bool> _canCreateInventory() async {
+    final values = await Future.wait<dynamic>([
+      widget.repository.listarInventarios(),
+      widget.repository.temPlanoPremium(),
+    ]);
+    return (values[1] as bool) || (values[0] as List).isEmpty;
   }
 
   @override
@@ -84,7 +121,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         'cpf_falecido': InputSanitizers.digits(_deceasedCpf.text),
         'data_obito': _death.toIso8601String().split('T').first,
         'regime_bens': _regime,
-        'status_pagamento': true,
         'onboarding_concluido': false,
       });
       await widget.repository.criarHerdeiro({
@@ -115,85 +151,146 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final expanded = AppBreakpoints.isExpanded(constraints.maxWidth);
-          final content = Column(
-            children: [
-              if (!expanded)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: LinearProgressIndicator(value: (_step + 1) / 3),
-                ),
-              Expanded(
-                child: ScreenBody(
-                  maxWidth: 820,
-                  children: [
-                    const PageHeader(
-                      title: 'Novo inventário',
-                      subtitle: 'Complete as informações essenciais para iniciar a gestão.',
-                    ),
-                    Text(
-                      'Etapa ${_step + 1} de 3',
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    Text(
-                      ['Dados do Espólio', 'Família', 'Bens'][_step],
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    _currentStep(),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                child: Row(
-                  children: [
-                    if (_step > 0)
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() => _step--),
-                          child: const Text('Voltar'),
+      child: FutureBuilder<bool>(
+        future: _canCreate,
+        builder: (context, accessSnapshot) {
+          if (accessSnapshot.hasError) {
+            return ErrorState(error: accessSnapshot.error!);
+          }
+          if (!accessSnapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!accessSnapshot.data!) return _inventoryLimit(context);
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final expanded = AppBreakpoints.isExpanded(constraints.maxWidth);
+              final content = Column(
+                children: [
+                  if (!expanded)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: LinearProgressIndicator(
+                        value: (_step + 1) / 3,
+                        minHeight: 6,
+                        borderRadius: BorderRadius.circular(99),
+                        backgroundColor: AppColors.primary,
+                        valueColor: const AlwaysStoppedAnimation(
+                          AppColors.secondary,
                         ),
                       ),
-                    if (_step > 0) const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton(
-                        onPressed: _busy ? null : _next,
-                        child: _busy
-                            ? const SizedBox.square(
-                                dimension: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Text(
-                                _step == 2
-                                    ? 'Concluir cadastro'
-                                    : 'Salvar e avançar',
-                              ),
-                      ),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          );
-          if (!expanded) return content;
-          return Row(
-            children: [
-              SizedBox(width: 320, child: _stepSidebar(context)),
-              const VerticalDivider(width: 1, color: AppColors.border),
-              Expanded(child: content),
-            ],
+                  Expanded(
+                    child: ScreenBody(
+                      maxWidth: 820,
+                      children: [
+                        const PageHeader(
+                          title: 'Comece pelo essencial',
+                          subtitle: 'Vamos registrar os dados básicos para criar o inventário no sistema.',
+                        ),
+                        Text(
+                          'Etapa ${_step + 1} de 3',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        Text(
+                          [
+                            'Dados do falecido',
+                            'Inventariante e família',
+                            'Bens do espólio',
+                          ][_step],
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        _currentStep(),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                    child: Row(
+                      children: [
+                        if (_step > 0)
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() => _step--),
+                              child: const Text('Voltar'),
+                            ),
+                          ),
+                        if (_step > 0) const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            onPressed: _busy ? null : _next,
+                            child: _busy
+                                ? const SizedBox.square(
+                                    dimension: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    _step == 2
+                                        ? 'Concluir cadastro'
+                                        : 'Salvar e avançar',
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+              if (!expanded) return content;
+              return Row(
+                children: [
+                  SizedBox(width: 320, child: _stepSidebar(context)),
+                  const VerticalDivider(width: 1, color: AppColors.border),
+                  Expanded(child: content),
+                ],
+              );
+            },
           );
         },
       ),
     ),
+  );
+
+  Widget _inventoryLimit(BuildContext context) => ScreenBody(
+    maxWidth: 640,
+    children: [
+      const PageHeader(
+        title: 'Organize mais de um inventário na mesma conta',
+        subtitle: 'No plano gratuito, você pode manter um inventário por vez.',
+      ),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(LucideIcons.sparkles, color: AppColors.secondary),
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              'Registre seu interesse para acompanhar outros espólios no plano completo.',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ElevatedButton(
+              onPressed: () => showUpgradePrompt(
+                context,
+                repository: widget.repository,
+                feature: 'segundo_inventario',
+                title: 'Organize mais de um inventário na mesma conta',
+                message: 'No plano gratuito, você pode manter um inventário. Registre seu interesse para acompanhar outros espólios.',
+              ),
+              child: const Text('Tenho interesse'),
+            ),
+            TextButton(
+              onPressed: () => context.go('/inventarios'),
+              child: const Text('Voltar aos inventários'),
+            ),
+          ],
+        ),
+      ),
+    ],
   );
 
   Widget _currentStep() => switch (_step) {
@@ -203,7 +300,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Inicie a estrutura de partilha com transparência e calma.',
+            'Tenha a certidão de óbito por perto para conferir as informações.',
           ),
           const SizedBox(height: AppSpacing.lg),
           TextFormField(
@@ -240,32 +337,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Text('Data do óbito: ${formatDate(_death)}'),
           ),
           const SizedBox(height: AppSpacing.sm),
-          DropdownButtonFormField<String>(
-            initialValue: _regime,
-            decoration: const InputDecoration(labelText: 'Regime de bens'),
-            items: const [
-              DropdownMenuItem(
-                value: 'comunhao_parcial',
-                child: Text('Comunhão parcial'),
-              ),
-              DropdownMenuItem(
-                value: 'comunhao_universal',
-                child: Text('Comunhão universal'),
-              ),
-              DropdownMenuItem(
-                value: 'separacao_total',
-                child: Text('Separação total'),
-              ),
-              DropdownMenuItem(
-                value: 'separacao_obrigatoria',
-                child: Text('Separação obrigatória'),
-              ),
-              DropdownMenuItem(
-                value: 'uniao_estavel',
-                child: Text('União estável'),
-              ),
-            ],
-            onChanged: (value) => setState(() => _regime = value!),
+          _RegimeSelector(
+            value: _regime,
+            onChanged: (value) => setState(() => _regime = value),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const Text(
+            'Confira a certidão, escritura ou pacto existente. Em caso de dúvida, consulte o profissional responsável pelo inventário.',
           ),
         ],
       ),
@@ -303,7 +381,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Três etapas para começar com segurança e transparência.',
+            'Registre as informações que você já tem. Outros dados podem ser incluídos depois.',
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: Colors.white70),
           ),
@@ -335,7 +413,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    ['Dados do espólio', 'Família', 'Bens'][index],
+                    [
+                      'Dados do falecido',
+                      'Inventariante e família',
+                      'Bens do espólio',
+                    ][index],
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: index == _step ? Colors.white : Colors.white60,
                     ),
@@ -355,4 +437,77 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
     ),
   );
+}
+
+class _RegimeSelector extends StatelessWidget {
+  const _RegimeSelector({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _regimes[value]!;
+    return Semantics(
+      button: true,
+      label: 'Regime de bens: ${selected.title}',
+      child: AppCard(
+        onTap: () async {
+          final result = await showAdaptiveModal<String>(
+            context: context,
+            builder: (modalContext) => ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                Text(
+                  'Regime de bens',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                const Text(
+                  'Selecione a opção indicada nos documentos da relação.',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                for (final entry in _regimes.entries)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      entry.key == value
+                          ? LucideIcons.checkCircle2
+                          : LucideIcons.circle,
+                      color: entry.key == value
+                          ? AppColors.secondary
+                          : AppColors.muted,
+                    ),
+                    title: Text(entry.value.title),
+                    subtitle: Text(entry.value.description),
+                    onTap: () => Navigator.pop(modalContext, entry.key),
+                  ),
+              ],
+            ),
+          );
+          if (result != null) onChanged(result);
+        },
+        child: Row(
+          children: [
+            const Icon(LucideIcons.scale),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    selected.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(selected.description),
+                ],
+              ),
+            ),
+            const Icon(LucideIcons.chevronDown),
+          ],
+        ),
+      ),
+    );
+  }
 }

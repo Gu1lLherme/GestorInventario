@@ -94,6 +94,7 @@ GoRouter createRouter(
       path: '/inventario/:id/:section',
       pageBuilder: (context, state) => _fluidPage(
         state: state,
+        pageKey: ValueKey('inventory-area-${state.pathParameters['id']}'),
         child: InventoryAreaScreen(
           repository: repository,
           inventarioId: state.pathParameters['id']!,
@@ -122,8 +123,9 @@ GoRouter createRouter(
 CustomTransitionPage<void> _fluidPage({
   required GoRouterState state,
   required Widget child,
+  LocalKey? pageKey,
 }) => CustomTransitionPage<void>(
-  key: state.pageKey,
+  key: pageKey ?? state.pageKey,
   transitionDuration: AppMotion.standard,
   reverseTransitionDuration: AppMotion.fast,
   child: child,

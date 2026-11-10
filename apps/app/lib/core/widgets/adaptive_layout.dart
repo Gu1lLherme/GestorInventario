@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:gestor_inventario_app/core/theme/app_theme.dart';
 
@@ -108,9 +106,21 @@ class _MotionSurfaceState extends State<MotionSurface> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = reduceMotion ? Duration.zero : AppMotion.fast;
     final scale = _pressed ? 0.985 : 1.0;
-    final offset = _hovered && !_pressed ? -2.0 : 0.0;
+    final highlighted = widget.enabled && (_hovered || _pressed);
+    final offset = highlighted ? -2.0 : 0.0;
     return FocusableActionDetector(
+      enabled: widget.enabled,
       onShowFocusHighlight: (value) => setState(() => _focused = value),
+      actions: widget.onTap == null
+          ? const <Type, Action<Intent>>{}
+          : <Type, Action<Intent>>{
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) {
+                  widget.onTap!();
+                  return null;
+                },
+              ),
+            },
       mouseCursor: widget.onTap == null
           ? MouseCursor.defer
           : SystemMouseCursors.click,
@@ -136,7 +146,7 @@ class _MotionSurfaceState extends State<MotionSurface> {
                 border: _focused
                     ? Border.all(color: AppColors.primary, width: 2)
                     : null,
-                boxShadow: _hovered && widget.enabled
+                boxShadow: highlighted
                     ? const [
                         BoxShadow(
                           color: Color(0x160A2540),
@@ -192,14 +202,19 @@ class GlassSurface extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: color, border: border),
-        child: child,
-      ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color,
+      border: border,
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0D0A2540),
+          offset: Offset(0, -3),
+          blurRadius: 12,
+        ),
+      ],
     ),
+    child: child,
   );
 }
 

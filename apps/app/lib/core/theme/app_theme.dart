@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 abstract final class AppColors {
   static const background = Color(0xFFF8FAFC);
@@ -72,9 +71,10 @@ abstract final class AppTheme {
   ];
 
   static ThemeData get light {
-    final body = GoogleFonts.interTextTheme();
+    final body = ThemeData.light().textTheme.apply(fontFamily: 'Inter');
     final textTheme = body.copyWith(
-      displayLarge: GoogleFonts.plusJakartaSans(
+      displayLarge: TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
         fontSize: 36,
         height: 44 / 36,
         letterSpacing: -0.72,
@@ -82,7 +82,8 @@ abstract final class AppTheme {
         color: AppColors.onSurface,
         fontFeatures: _tabularFeatures,
       ),
-      displayMedium: GoogleFonts.plusJakartaSans(
+      displayMedium: TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
         fontSize: 28,
         height: 36 / 28,
         letterSpacing: -0.56,
@@ -90,7 +91,8 @@ abstract final class AppTheme {
         color: AppColors.onSurface,
         fontFeatures: _tabularFeatures,
       ),
-      headlineMedium: GoogleFonts.plusJakartaSans(
+      headlineMedium: TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
         fontSize: 28,
         height: 36 / 28,
         letterSpacing: -0.56,
@@ -98,7 +100,8 @@ abstract final class AppTheme {
         color: AppColors.onSurface,
         fontFeatures: _tabularFeatures,
       ),
-      headlineSmall: GoogleFonts.plusJakartaSans(
+      headlineSmall: TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
         fontSize: 22,
         height: 30 / 22,
         letterSpacing: -0.33,
@@ -106,7 +109,8 @@ abstract final class AppTheme {
         color: AppColors.onSurface,
         fontFeatures: _tabularFeatures,
       ),
-      titleLarge: GoogleFonts.plusJakartaSans(
+      titleLarge: TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
         fontSize: 20,
         height: 28 / 20,
         letterSpacing: -0.2,
@@ -114,7 +118,8 @@ abstract final class AppTheme {
         color: AppColors.onSurface,
         fontFeatures: _tabularFeatures,
       ),
-      titleMedium: GoogleFonts.plusJakartaSans(
+      titleMedium: TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
         fontSize: 16,
         height: 1.5,
         letterSpacing: -0.08,
@@ -122,34 +127,40 @@ abstract final class AppTheme {
         color: AppColors.onSurface,
         fontFeatures: _tabularFeatures,
       ),
-      bodyLarge: GoogleFonts.inter(
+      bodyLarge: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 16,
         height: 26 / 16,
         letterSpacing: -0.08,
         color: AppColors.onSurfaceVariant,
       ),
-      bodyMedium: GoogleFonts.inter(
+      bodyMedium: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 14,
         height: 22 / 14,
         color: AppColors.onSurfaceVariant,
       ),
-      bodySmall: GoogleFonts.inter(
+      bodySmall: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 13,
         height: 18 / 13,
         letterSpacing: 0.065,
         color: AppColors.muted,
       ),
-      labelLarge: GoogleFonts.inter(
+      labelLarge: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 15,
         height: 20 / 15,
         fontWeight: FontWeight.w500,
       ),
-      labelMedium: GoogleFonts.inter(
+      labelMedium: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 14,
         height: 20 / 14,
         fontWeight: FontWeight.w500,
       ),
-      labelSmall: GoogleFonts.inter(
+      labelSmall: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 11,
         height: 14 / 11,
         letterSpacing: 0.44,
@@ -345,7 +356,8 @@ abstract final class AppTheme {
 }
 
 TextStyle moneyStyle(BuildContext context, {double size = 24, Color? color}) =>
-    GoogleFonts.plusJakartaSans(
+    TextStyle(
+      fontFamily: 'Plus Jakarta Sans',
       fontSize: size,
       height: 1.25,
       letterSpacing: -0.02 * size,

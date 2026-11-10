@@ -19,12 +19,12 @@ class SettingsView extends StatelessWidget {
     children: [
       PageHeader(
         title: 'Configurações',
-        subtitle: 'Gestão da conta e do inventário.',
+        subtitle: 'Dados da conta, plano e opções do inventário.',
         actions: [
           OutlinedButton.icon(
             onPressed: () => context.go('/inventarios'),
             icon: const Icon(LucideIcons.chevronLeft),
-            label: const Text('Meus inventários'),
+            label: const Text('Trocar de inventário'),
           ),
         ],
       ),
@@ -40,20 +40,30 @@ class SettingsView extends StatelessWidget {
               subtitle: const Text('Inventariante autenticado'),
             ),
           ),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(LucideIcons.shieldCheck, color: AppColors.secondary),
-                const SizedBox(height: 8),
-                Text(
-                  'V1 funcional',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const Text(
-                  'Todo o CRUD está disponível, sem bloqueio de paywall.',
-                ),
-              ],
+          FutureBuilder<bool>(
+            future: repository.temPlanoPremium(),
+            builder: (context, snapshot) => AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    snapshot.data == true
+                        ? LucideIcons.sparkles
+                        : LucideIcons.user,
+                    color: AppColors.secondary,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    snapshot.data == true ? 'Plano completo' : 'Plano gratuito',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    snapshot.data == true
+                        ? 'Gerencie inventários, lançamentos e compartilhamentos sem os limites do plano gratuito.'
+                        : 'Gerencie um inventário e acompanhe até 5 entradas e 5 saídas de um bem.',
+                  ),
+                ],
+              ),
             ),
           ),
         ],
